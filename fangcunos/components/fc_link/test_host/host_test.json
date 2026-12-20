@@ -1,0 +1,30 @@
+{
+  "name": "fc_link",
+  "sources": [
+    "../logic/fc_link_sha256.c",
+    "../logic/fc_link_codec.c",
+    "../logic/fc_link_names.c",
+    "../logic/fc_link_auth.c",
+    "../logic/fc_link_json.c",
+    "../logic/fc_link_req.c",
+    "../../../managed_components/espressif__cjson/cJSON/cJSON.c",
+    "fc_link_codec_test.c",
+    "fc_link_names_test.c",
+    "fc_link_auth_test.c",
+    "fc_link_json_test.c",
+    "fc_link_req_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": [
+    "../logic",
+    "../../../managed_components/espressif__cjson/cJSON"
+  ],
+  "defines": [
+    "FC_HOST=1"
+  ],
+  "cflags": [
+    "-Wno-format-truncation"
+  ],
+  "_cflags_why": "fc_test.h formats the absolute __FILE__ into a 160-byte buffer; GCC 16 flags the possible cut",
+  "libs": ["m"]
+}

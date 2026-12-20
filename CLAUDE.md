@@ -4,12 +4,12 @@
 
 - 每次改动都要升版本号：大功能把第二段加 1、第三段归零；小功能、调整、修问题把第三段加 1。
 - 每次烧录（USB 或 Wi-Fi 升级）的固件版本号必须比上一次烧录的大。烧录脚本会检查，不通过就不烧。
-- PicoOS 版本在 `picoos/CMakeLists.txt` 的 `PROJECT_VER`；PicoLink 版本在 `tauri.conf.json`、`Cargo.toml`、`package.json` 三处。
+- FangCunOS 版本在 `fangcunos/CMakeLists.txt` 的 `PROJECT_VER`；FCLink 版本在 `tauri.conf.json`、`Cargo.toml`、`package.json` 三处。
 - 细则见 `docs/03_design/版本号规则.md`。
 
 ## 硬件红线
 
-- `firmware/` 和 `dot_open_platform/` 是只读留档；`picoos/components/vendor/` 是官方驱动的原样拷贝，不能改。
+- `firmware/` 和 `dot_open_platform/` 是只读留档；`fangcunos/components/vendor/` 是官方驱动的原样拷贝，不能改。
 - 不写 PMU 的任何配置（包括 VCOM），不改刷新波形；否则会永久损坏屏幕。
 - 不写 0x0 和 0x8000，不整片擦除闪存，不格式化 TF 卡，不调用 `nvs_flash_erase`。
 - 烧录前必须得到用户确认。

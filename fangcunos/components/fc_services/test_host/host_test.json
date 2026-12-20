@@ -1,0 +1,46 @@
+{
+  "name": "fc_services",
+  "sources": [
+    "../logic/fc_evq.c",
+    "../logic/fc_input_logic.c",
+    "../logic/fc_apps_scan.c",
+    "../logic/fc_svc_util.c",
+    "../logic/fc_shutdown_page.c",
+    "../logic/fc_m22_logic.c",
+    "../logic/fc_settings_logic.c",
+    "../logic/fc_power_logic.c",
+    "../logic/fc_sound_tunes.c",
+    "../logic/fc_link_logic.c",
+    "../logic/fc_app_guard.c",
+    "../../../managed_components/espressif__cjson/cJSON/cJSON.c",
+    "fc_evq_test.c",
+    "fc_input_logic_test.c",
+    "fc_svc_util_test.c",
+    "fc_apps_scan_test.c",
+    "fc_shutdown_page_test.c",
+    "fc_m22_logic_test.c",
+    "fc_settings_test.c",
+    "fc_power_logic_test.c",
+    "fc_sound_test.c",
+    "fc_link_logic_test.c",
+    "fc_app_guard_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": [
+    "fake",
+    "../include",
+    "../include_sys",
+    "../logic",
+    "../../fc_api/include",
+    "../../fc_ui/include",
+    "../../../managed_components/espressif__cjson/cJSON"
+  ],
+  "defines": [
+    "FC_HOST=1"
+  ],
+  "cflags": [
+    "-Wno-format-truncation"
+  ],
+  "_cflags_why": "fc_test.h formats the absolute __FILE__ into a 160-byte buffer; GCC 16 flags the possible cut",
+  "libs": []
+}

@@ -1,0 +1,19 @@
+{
+  "name": "fc_ui",
+  "sources": [
+    "../logic/fc_ui_canvas.c",
+    "../logic/fc_ui_utf8.c",
+    "../logic/fc_ui_font.c",
+    "../logic/fc_ui_text.c",
+    "../../fc_core/src/port_host.c",
+    "../../fc_core/src/fc_mutex.c",
+    "ui_test_util.c",
+    "fc_ui_canvas_test.c",
+    "fc_ui_utf8_test.c",
+    "fc_ui_text_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": ["../include", "../logic", "../third_party", "../../fc_core/include", "../../fc_core/src"],
+  "defines": ["FC_HOST=1"],
+  "libs": ["pthread", "m"]
+}

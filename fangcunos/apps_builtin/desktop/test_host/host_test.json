@@ -1,0 +1,39 @@
+{
+  "name": "desktop",
+  "sources": [
+    "../logic/desktop_logic.c",
+    "../logic/dl_format.c",
+    "../logic/dl_keyboard.c",
+    "../logic/dl_time.c",
+    "../desktop_menu.c",
+    "../desktop_draw.c",
+    "../desktop_frame.c",
+    "../desktop_settings.c",
+    "../desktop_sys.c",
+    "../desktop_net.c",
+    "../desktop_time.c",
+    "../desktop_link.c",
+    "../boot_screen.c",
+    "desktop_logic_test.c",
+    "desktop_m22_logic_test.c",
+    "desktop_flow_test.c",
+    "desktop_fakes.c",
+    "host_main.c"
+  ],
+  "include_dirs": [
+    "fake",
+    "..",
+    "../include",
+    "../logic",
+    "../../../components/fc_ui/include",
+    "../../../components/fc_api/include",
+    "../../../components/fc_services/include",
+    "../../../components/fc_services/include_sys",
+    "../../../components/fc_link/include",
+    "../../../components/fc_core/include"
+  ],
+  "defines": [
+    "FC_HOST=1"
+  ],
+  "libs": []
+}

@@ -1,0 +1,28 @@
+{
+  "name": "fc_core",
+  "sources": [
+    "../src/port_host.c",
+    "../src/fc_status.c",
+    "../src/fc_log.c",
+    "../src/fc_mutex.c",
+    "../src/fc_thread.c",
+    "../src/fc_mq.c",
+    "../src/fc_pubsub.c",
+    "../src/fc_record.c",
+    "../src/fc_timer.c",
+    "../src/fc_check.c",
+    "fc_status_test.c",
+    "fc_mutex_test.c",
+    "fc_thread_test.c",
+    "fc_mq_test.c",
+    "fc_pubsub_test.c",
+    "fc_record_test.c",
+    "fc_timer_test.c",
+    "fc_check_test.c",
+    "suites.c",
+    "host_main.c"
+  ],
+  "include_dirs": ["../include", "../src"],
+  "defines": ["FC_HOST=1"],
+  "libs": ["pthread"]
+}

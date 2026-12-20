@@ -1,9 +1,0 @@
-{
-  "id": "com.picoos.sketch",
-  "name": { "zh": "画板", "en": "Sketch" },
-  "version": "1.1.0",
-  "author": "PicoOS",
-  "description": "用手指画线，右键清空（先确认），长按右键换笔粗",
-  "stack_kb": 16,
-  "heap_kb": 64
-}

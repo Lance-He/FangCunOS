@@ -1,0 +1,13 @@
+{
+  "name": "fc_hal",
+  "sources": [
+    "../logic/fc_hal_keymap.c",
+    "../logic/fc_hal_refresh.c",
+    "fc_hal_keymap_test.c",
+    "fc_hal_refresh_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": ["../logic"],
+  "defines": ["FC_HOST=1"],
+  "libs": []
+}

@@ -1,0 +1,8 @@
+{
+  "name": "fc_api",
+  "sources": ["../fc_api_symbols.c", "../logic/fc_dialog_logic.c", "../logic/fc_file_logic.c", "api_stubs.c", "fc_api_symbols_test.c", "fc_dialog_test.c", "fc_file_test.c", "host_main.c"],
+  "include_dirs": ["../include", "../include_sys", "../logic", "../../fc_ui/include"],
+  "defines": ["FC_HOST=1"],
+  "cflags": ["-Wno-format-truncation"],
+  "libs": ["m"]
+}
