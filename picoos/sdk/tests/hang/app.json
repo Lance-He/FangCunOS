@@ -1,0 +1,7 @@
+{
+  "id": "com.picoos.test.hang",
+  "name": { "zh": "测试：不退出", "en": "Test: hang" },
+  "version": "1.0.0",
+  "description": "不理会退出请求，验证 3 秒后重启和开机提示",
+  "stack_kb": 16
+}

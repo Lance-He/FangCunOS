@@ -1,0 +1,14 @@
+build/
+**/build/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.pyc
+__pycache__/
+.vscode/
+.cache/
+compile_commands.json
+# spike build product, copied from spikes/hello_app/build
+main/m0/assets/hello.app.elf
+# application-partition backups taken by tools/flash_app.ps1
+backups/

@@ -1,0 +1,23 @@
+menu "PicoOS"
+
+    config PICOOS_BOOT_M1_TESTS
+        bool "Boot the M1 test firmware instead of the desktop"
+        default n
+        help
+            Runs the M1 automatic tests and interactive page at boot
+            (docs/03_design/M1_实施规格.md §8) and never starts the desktop.
+            Off for normal use (docs/03_design/M2_实施规格.md §9).
+
+    config PICOOS_TEST_CRASH_ON_OTA_SLOT
+        bool "TEST ONLY: crash at every boot from an OTA slot (rollback drill)"
+        default n
+        help
+            For the M4 rollback drill only (docs/03_design/M4_PicoLink_设计.md 4.3).
+            When the image runs from ota_0 / ota_1 it calls abort() right after the
+            crash counter, before the board, panel or PMU are touched. Three such
+            panics in a row make the boot guard switch back to factory. From the
+            factory partition the image boots normally, so a wrong USB flash does
+            not leave a boot loop. Never enable this in sdkconfig.defaults; build it
+            in its own directory with main/sdkconfig.crash_test (see that file).
+
+endmenu

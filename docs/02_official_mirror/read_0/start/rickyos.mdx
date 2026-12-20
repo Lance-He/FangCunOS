@@ -1,0 +1,96 @@
+---
+title: RickyOS
+description: 在小纸 Pico 上从首页继续阅读、查看阅读统计，调整字体和排版，并用图片或书籍封面自定义待机画面。
+---
+
+感谢 [Ricky Young](https://github.com/chinoryunqin) 和 [RickyOS 团队](https://rickyaistudio.com/) 为小纸 Pico 提供系统。
+
+RickyOS 是 Ricky AI Studio 基于 CrossMux 开发的第三方阅读系统。你可以从首页接着读上次打开的书，按阅读习惯调整版式，也可以把当前的书籍封面留在待机画面上。
+
+<Callout type="info" title="即刻安装">
+
+在[这里](/product/read#system-rickyos)打开 RickyOS 安装器，选择版本并通过 USB 完成刷写。
+
+</Callout>
+
+## 阅读体验
+
+<CustomCloudImage osSrc="dot/docs/rickyos_1_1791255643903.png" alt="RickyOS 阅读与生活系统" />
+
+### 从首页接着读
+
+首页显示最近读过的书和阅读统计，也可以设置昵称、头像和一句问候语。书库可以按在读和未读筛选，方便找到手边正在读的书。
+
+### 按自己的习惯排版
+
+阅读时可以调整字体和字重，从目录跳到章节，或用书签记下想回看的位置。Markdown 文档会排版显示标题、引用和表格，也可以从目录跳到指定标题。RickyOS 1.2 还可以竖排读古籍，或让屏幕里的小狗陪你翻页。 [RickyOS 发布记录](https://github.com/chinoryunqin/RickyOS/releases) · [RickyOS 产品介绍](https://rickyaistudio.com/rickyos.html)
+
+### 选一张待机画面
+
+可以用自己的图片、正在读的书的封面或日历时钟作为待机画面，也可以保留当前阅读页。待机和关机画面可以分别设置。
+
+## 开始之前
+
+准备一台电量充足的小纸 Pico、一台使用桌面版 Chrome 或 Edge 的电脑，以及一根支持数据传输的 USB-C 数据线。关闭其他占用设备串口的网页、刷写工具或终端。
+
+通过本站安装会替换设备当前的系统，可能清除本机设置和数据。请先备份需要保留的内容。
+
+## 即刻安装
+
+<Steps>
+<Step>
+
+### 选择系统版本
+
+前往[小纸 Pico 产品页](/product/read#system-rickyos)，点击 **RickyOS** 卡片，选择版本频道和要安装的版本，并查看更新日志。选择「公测」时，请先阅读提示，再点击「继续查看公测版本」。
+
+</Step>
+<Step>
+
+### 连接设备
+
+用 USB 数据线连接已开机的小纸 Pico，点击「连接设备」，在浏览器弹出的串口列表中选择设备。无法连接时，可按[操作指引](/docs/read_0/start#操作指引)进入刷机（Boot）模式后重试。
+
+</Step>
+<Step>
+
+### 确认并安装
+
+核对系统名称、设备和版本，点击带版本号的「安装」按钮，再按确认窗口的提示开始安装。保持 USB 连接、网页打开和电脑唤醒，直到提示写入完成。等待设备重启，或按安装器提示手动重启。
+
+</Step>
+</Steps>
+
+## 通过 RickyOS 官网安装
+
+<Steps>
+<Step>
+
+### 打开安装工作台
+
+打开 [RickyOS 官网安装工作台](https://rickyaistudio.com/install.html)，选择小纸 Read Pico，查看可安装的版本与提示。
+
+</Step>
+<Step>
+
+### 检查设备并安装
+
+确认设备后点击「连接并检查设备」，在浏览器中选择串口。官网会检查当前系统与分区，并给出更新应用或完整安装的方式；按检查结果确认，再点击「安装 RickyOS」。保持连接直到写入和校验完成，按提示重启并确认设备显示 RickyOS 首页。
+
+</Step>
+</Steps>
+
+## 项目资源
+
+在 [RickyOS 官网](https://rickyaistudio.com/)可以了解如何备份设备的 16 MB 内部存储，以及如何在兼容的 CrossMux 或 RickyOS 上仅更新应用。microSD 存储卡中的文件请单独备份。
+
+RickyOS 1.1.x 及更早版本的源码可在下方仓库获取，采用 MIT 许可证。自 1.2.0 起，Ricky AI Studio 提供设备软件，供个人免费使用。[RickyOS 使用授权](https://rickyaistudio.com/licenses.html)
+
+<GithubInfo owner="chinoryunqin" repo="RickyOS" />
+
+## 安装与使用帮助
+
+<Cards>
+  <Card href="/docs/read_0/faq/firmware_install" title="安装与使用常见问题">查看存储卡、串口连接和安装后卡顿等问题的处理方法。</Card>
+  <Card href="/docs/read_0/firmware" title="恢复官方演示系统">前往 DIY 你的系统，按编译与刷写步骤恢复官方演示系统。</Card>
+</Cards>

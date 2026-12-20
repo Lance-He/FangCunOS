@@ -1,0 +1,13 @@
+{
+  "name": "pos_hal",
+  "sources": [
+    "../logic/pos_hal_keymap.c",
+    "../logic/pos_hal_refresh.c",
+    "pos_hal_keymap_test.c",
+    "pos_hal_refresh_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": ["../logic"],
+  "defines": ["POS_HOST=1"],
+  "libs": []
+}

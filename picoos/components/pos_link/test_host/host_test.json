@@ -1,0 +1,30 @@
+{
+  "name": "pos_link",
+  "sources": [
+    "../logic/pos_link_sha256.c",
+    "../logic/pos_link_codec.c",
+    "../logic/pos_link_names.c",
+    "../logic/pos_link_auth.c",
+    "../logic/pos_link_json.c",
+    "../logic/pos_link_req.c",
+    "../../../managed_components/espressif__cjson/cJSON/cJSON.c",
+    "pos_link_codec_test.c",
+    "pos_link_names_test.c",
+    "pos_link_auth_test.c",
+    "pos_link_json_test.c",
+    "pos_link_req_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": [
+    "../logic",
+    "../../../managed_components/espressif__cjson/cJSON"
+  ],
+  "defines": [
+    "POS_HOST=1"
+  ],
+  "cflags": [
+    "-Wno-format-truncation"
+  ],
+  "_cflags_why": "pos_test.h formats the absolute __FILE__ into a 160-byte buffer; GCC 16 flags the possible cut",
+  "libs": ["m"]
+}

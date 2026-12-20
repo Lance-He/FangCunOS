@@ -1,0 +1,6 @@
+{
+  "id": "com.picoos.test.badsym",
+  "name": { "zh": "测试：缺接口", "en": "Test: missing API" },
+  "version": "1.0.0",
+  "description": "调用不在白名单里的 esp_restart，应当加载失败"
+}

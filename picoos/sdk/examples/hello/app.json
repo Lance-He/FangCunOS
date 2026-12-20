@@ -1,0 +1,9 @@
+{
+  "id": "com.picoos.hello",
+  "name": { "zh": "你好", "en": "Hello" },
+  "version": "1.2.0",
+  "author": "PicoOS",
+  "description": "最小的示例应用：按键计数（存在卡上）、触摸坐标",
+  "stack_kb": 16,
+  "heap_kb": 64
+}

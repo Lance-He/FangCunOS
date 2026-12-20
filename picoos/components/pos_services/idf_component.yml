@@ -1,0 +1,5 @@
+dependencies:
+  # Loads apps from the TF card (M2 spec §6.5).
+  espressif/elf_loader: "2.*"
+  # manifest.json parsing (M2 spec §6.4); ESP-IDF v6.1 has no built-in json component.
+  espressif/cjson: "^1"

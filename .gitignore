@@ -1,0 +1,15 @@
+# 改名前留底用（2026-12-20）
+/firmware/
+/dot_open_platform/
+/.rename_work/
+/picoos/build*/
+/fangcunos/build*/
+/picoos/backups/
+/fangcunos/backups/
+node_modules/
+/picolink/src-tauri/target/
+/fclink/src-tauri/target/
+/picolink/dist/
+/fclink/dist/
+__pycache__/
+*.pyc

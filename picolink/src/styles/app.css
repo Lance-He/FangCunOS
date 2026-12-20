@@ -1,0 +1,995 @@
+/*
+ * 布局和各页面的样式。只引用 theme.css 的变量，不写死颜色。
+ * 尺寸是设计像素（4 的倍数）；WebView 的缩放由 components/ui/scale.ts 按 DPI 设好，1 设计像素 = 整数个物理像素。
+ * 机身、面板的位置和大小来自 src/device/pico_shape.ts（组件里用 style 传进来），这里不重复写。
+ */
+
+/* ---------------------------------------------------------------- 异形窗口 */
+
+/* 窗口 = 机身 + 面板；其余透明（窗口区域外不属于这个窗口，点击会落到后面的程序） */
+.win {
+  position: fixed;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.pico-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.drag-body {
+  position: absolute;
+}
+
+:focus-visible {
+  outline: var(--line) dashed var(--ink);
+  outline-offset: var(--line);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  flex-wrap: wrap;
+}
+
+.row-end {
+  justify-content: flex-end;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u2);
+}
+
+.break {
+  word-break: break-all;
+}
+
+/* 像素滚动条：方块滑块 + 网点槽 */
+::-webkit-scrollbar {
+  width: var(--u3);
+  height: var(--u3);
+}
+
+::-webkit-scrollbar-track {
+  background-image: var(--dot-12);
+  background-size: var(--dot-12-size);
+  border-left: var(--line-hair) solid var(--ink-3);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ink);
+  border: var(--line) solid var(--paper);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--paper);
+}
+
+/* ---------------------------------------------------------------- 面板 */
+
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+}
+
+/* 页眉 32 px：可拖动 */
+.panel-header {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: var(--titlebar-h);
+  border-bottom: var(--border);
+}
+
+.ph-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--u3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 页眉里的文字和图标不接收鼠标，这样拖动落在带 data-tauri-drag-region 的容器上 */
+.ph-link * {
+  pointer-events: none;
+}
+
+.tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--u2);
+}
+
+.panel-mid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* 左侧竖排图标栏 48 px：当前项反色 */
+.rail {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--rail-w) + var(--line));
+  border-right: var(--border);
+  background: var(--paper-2);
+}
+
+.rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--line);
+  width: var(--rail-w);
+  height: var(--rail-w);
+  padding: 0;
+  border: none;
+  border-bottom: var(--border);
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rail .grow + .rail-btn {
+  border-top: var(--border);
+  border-bottom: none;
+}
+
+.rail-btn:hover:not(.is-active) {
+  background: var(--paper);
+}
+
+.rail-btn.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.panel-content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u3);
+  padding: var(--u3);
+}
+
+.panel-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tb-btn {
+  width: var(--win-btn-w);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-left: var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: default;
+  padding: 0;
+}
+
+.tb-btn:hover,
+.tb-btn.is-on {
+  background: var(--paper-2);
+}
+
+.tb-btn:active {
+  background: var(--ink-2);
+  color: var(--paper);
+}
+
+/* 关闭按钮悬停时整块反色 */
+.tb-close:hover,
+.tb-close:active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* 像素圆点（●）和圆圈（◌）：8×8，阶梯切角 */
+.glyph-dot,
+.glyph-ring {
+  display: inline-block;
+  flex: none;
+  width: var(--u2);
+  height: var(--u2);
+  clip-path: polygon(2px 0, 6px 0, 6px 1px, 7px 1px, 7px 2px, 8px 2px, 8px 6px, 7px 6px, 7px 7px, 6px 7px, 6px 8px, 2px 8px, 2px 7px, 1px 7px, 1px 6px, 0 6px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
+}
+
+.glyph-dot {
+  background: currentColor;
+}
+
+.glyph-ring {
+  border: var(--line) solid currentColor;
+}
+
+/* 勾选框 */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  cursor: pointer;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.check-box {
+  flex: none;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  border: var(--border);
+  background: var(--paper);
+}
+
+.check input:focus-visible + .check-box {
+  outline: var(--line) dashed var(--ink);
+  outline-offset: var(--line);
+}
+
+.seg {
+  display: flex;
+  gap: var(--u1);
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- 状态行 */
+
+.statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--statusbar-h);
+  padding: 0 var(--u2);
+  border-top: var(--border);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sb-item {
+  display: inline-flex;
+}
+
+/* 空闲自动断开前 30 秒：整行反色（墨水屏上最醒目的样子） */
+.statusbar.is-warn {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sb-sep {
+  padding: 0 var(--u2);
+}
+
+/* ---------------------------------------------------------------- 内容区 */
+
+.banners {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u2);
+}
+
+.banners:empty {
+  display: none;
+}
+
+/* 切页时的反色闪（约 80 ms），模仿墨水屏全刷 */
+.ink-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  backdrop-filter: invert(1) grayscale(1);
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u4);
+  padding: 0 var(--u2) var(--u2) 0; /* 给硬投影留位置 */
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: var(--u3);
+  flex-wrap: wrap;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--u1) var(--u3);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--ink-2);
+}
+
+.kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.error-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--u1);
+  padding: var(--u1) var(--u2);
+  border: var(--border);
+  box-shadow: inset 0 0 0 var(--line-hair) var(--ink);
+  user-select: text;
+}
+
+.empty-hint {
+  padding: var(--u3);
+  border: var(--line) dashed var(--ink-3);
+}
+
+.empty-hint > span {
+  background: var(--paper);
+  box-shadow: 0 0 0 var(--u1) var(--paper);
+}
+
+.step-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--u4);
+  height: var(--u4);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---------------------------------------------------------------- 设备列表 */
+
+.scan-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--u2);
+}
+
+.device-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--u4);
+  align-items: start;
+}
+
+.device-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--u3);
+}
+
+.device-icon {
+  display: inline-flex;
+  flex: none;
+  padding: var(--line);
+  border: var(--border);
+  background-color: var(--paper-2);
+}
+
+.device-name {
+  font-size: var(--fs-2);
+  line-height: var(--lh-2);
+  overflow-wrap: anywhere;
+}
+
+.device-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u1);
+}
+
+.device-card.is-offline {
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+
+/* ---------------------------------------------------------------- 配对 */
+
+.pair-card {
+  gap: var(--u4);
+}
+
+.pair-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--u2);
+}
+
+.pair-step {
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  padding: var(--u1) var(--u2);
+  border: var(--border);
+}
+
+.code-boxes {
+  position: relative;
+  display: flex;
+  gap: var(--u2);
+  cursor: text;
+}
+
+.code-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--code-cell);
+  height: 64px;
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-4);
+  line-height: var(--fs-4);
+}
+
+.code-cell.is-cursor {
+  background: var(--paper-2);
+}
+
+.code-cell.is-cursor::after {
+  content: "";
+  position: absolute;
+  left: var(--u3);
+  right: var(--u3);
+  bottom: var(--u2);
+  height: var(--u1);
+  background: var(--ink);
+  animation: px-blink var(--blink-ms) steps(1, end) infinite;
+}
+
+.code-hidden {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: var(--u2);
+}
+
+.keypad-key {
+  justify-content: center;
+  height: 40px;
+  font-size: var(--fs-2);
+}
+
+/* ---------------------------------------------------------------- 机身里 */
+
+/* 屏幕区：342×608，墨水屏纸色 */
+.pico-screen {
+  position: absolute;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.mirror-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* 待机画面 / 配对提示 */
+.idle-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.idle-top {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--u1) var(--u3);
+  border-bottom: var(--border);
+}
+
+/* 左对齐：居中会让文字落在半个像素上（宽度差是奇数时），像素字就糊了 */
+.idle-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--u4);
+  padding: 0 var(--u6);
+}
+
+.idle-logo {
+  display: inline-flex;
+  margin-bottom: var(--u4);
+  padding: var(--u3);
+  border: var(--border);
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+}
+
+.idle-title,
+.idle-hint {
+  font-size: var(--fs-2);
+  line-height: var(--lh-2);
+}
+
+.idle-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--u2);
+}
+
+.idle-code {
+  display: flex;
+  gap: var(--u1);
+}
+
+.idle-code > i {
+  width: 32px;
+  height: 40px;
+  border: var(--border);
+  background-image: var(--dot-12);
+  background-size: var(--dot-12-size);
+}
+
+.idle-foot {
+  height: var(--u8);
+  border-top: var(--border);
+}
+
+.mirror-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.overlay-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--u2);
+  max-width: 80%;
+  padding: var(--u2) var(--u3);
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+/* 三个实体按键：凸起的胶囊（形状是 SVG 画的），按下时反色并下沉 2 px */
+.pico-key {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.pico-key > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.pico-key-face {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pico-key.is-down {
+  color: var(--paper);
+}
+
+.pico-key:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+/* 长按进度：按住后逐格出现，0.8 秒填满 */
+.hold-fill {
+  position: absolute;
+  left: var(--u3);
+  right: var(--u3);
+  display: flex;
+  gap: var(--line);
+  height: var(--u1);
+}
+
+.hold-fill > b {
+  flex: 1 1 0;
+  background: currentColor;
+  visibility: hidden;
+  animation: px-show 0s linear forwards;
+}
+
+@keyframes px-show {
+  to {
+    visibility: visible;
+  }
+}
+
+.tab-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u3);
+}
+
+.tab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u4);
+  padding: 0 var(--u2) var(--u2) 0;
+}
+
+/* ---- 概览 */
+.ov-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u2) var(--u4);
+  padding: var(--u2) var(--u3);
+  border: var(--border);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ov-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--u1);
+  font-size: var(--fs-2);
+  line-height: var(--lh-2);
+  white-space: nowrap;
+}
+
+.ov-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--u4);
+  align-items: start;
+}
+
+.big-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--u2);
+  flex-wrap: wrap;
+}
+
+.big-unit,
+.big-2-num {
+  font-size: var(--fs-2);
+  line-height: var(--lh-2);
+}
+
+.mem-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--u2);
+}
+
+/* ---- 应用 */
+.app-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u2);
+}
+
+.app-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--u3);
+  padding: var(--u2);
+  border: var(--border);
+  background-color: var(--paper);
+}
+
+/* 运行中：硬投影，像卡片浮起来；再加“运行中”标签 */
+.app-row.is-running {
+  box-shadow: var(--shadow);
+  margin: 0 var(--u1) var(--u1) 0;
+}
+
+.app-head {
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  flex-wrap: wrap;
+}
+
+.app-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  margin-top: var(--u1);
+}
+
+/* 旧固件提示：虚线框 */
+.app-oldfw {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--u1);
+  padding: var(--u1) var(--u2);
+  border: var(--line) dashed var(--ink-2);
+}
+
+/* 不能运行 / 已停用：斜线网点底，文字放在纸色块里 */
+.app-row.hatch .app-main {
+  background: var(--paper);
+  padding: var(--u1);
+}
+
+.app-icon {
+  display: inline-flex;
+  flex: none;
+  border: var(--border);
+  background: var(--paper);
+}
+
+/* 设备的 96×96 灰阶图标按 ½ 显示 */
+.app-icon img {
+  display: block;
+  width: var(--u12);
+  height: var(--u12);
+  image-rendering: pixelated;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u1);
+}
+
+.app-name {
+  font-size: var(--fs-2);
+  line-height: var(--lh-2);
+}
+
+.app-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--u1);
+  padding: var(--line) var(--u1);
+  border: var(--border);
+}
+
+/* ---- 日志 */
+.tab-body-logs {
+  flex-direction: column;
+}
+
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  flex-wrap: wrap;
+}
+
+.log-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--u1) var(--u2);
+  border: var(--border);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.log-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--u2);
+  line-height: var(--lh-1);
+}
+
+.lv {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--u4);
+  height: var(--u4);
+  font-style: normal;
+  border: var(--line-hair) solid var(--ink);
+}
+
+.lv-E {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.lv-W {
+  background: var(--ink-2);
+  color: var(--paper);
+  border-color: var(--ink-2);
+}
+
+.lv-I {
+  background: var(--paper);
+}
+
+.lv-D,
+.lv-V,
+.lv-\? {
+  border-style: dashed;
+  border-color: var(--ink-3);
+  color: var(--ink-2);
+}
+
+.log-ms,
+.log-tag {
+  flex: none;
+  color: var(--ink-2);
+  white-space: pre;
+}
+
+.log-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-sep {
+  margin: var(--u1) 0;
+  padding: var(--line) 0;
+  border-top: var(--border-weak);
+  border-bottom: var(--border-weak);
+  color: var(--ink-2);
+}
+
+/* ---- 固件 */
+.fw-compare {
+  display: flex;
+  align-items: center;
+  gap: var(--u4);
+}
+
+.fw-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u1);
+  min-height: 108px;
+  padding: var(--u3);
+  border: var(--border);
+}
+
+.fw-empty {
+  align-self: flex-start;
+  margin-top: var(--u3);
+  padding: 0 var(--u1);
+  background: var(--paper);
+}
+
+.fw-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u1);
+}
+
+.fw-step {
+  display: flex;
+  align-items: center;
+  gap: var(--u1);
+  padding: var(--u1) var(--u2);
+  border: var(--border);
+  color: var(--ink-2);
+}
+
+.fw-step.is-done {
+  color: var(--ink);
+}
+
+.fw-step.is-current {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.fw-step.is-current .step-no {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.fw-step.is-failed {
+  color: var(--ink);
+  background-image: var(--hatch);
+  background-size: var(--dot-12-size);
+  box-shadow: inset 0 0 0 var(--line) var(--ink);
+}
+
+/* ---------------------------------------------------------------- 对话框 */
+
+/* 盖在面板上（位置由 App 从形状参数写进变量） */
+.modal-back {
+  position: fixed;
+  left: var(--panel-x);
+  top: var(--panel-y);
+  width: var(--panel-w);
+  height: var(--panel-h);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  width: 416px;
+  max-width: 90%;
+  gap: var(--u3);
+}
+
+.modal-text {
+  white-space: pre-line;
+}

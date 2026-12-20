@@ -1,0 +1,8 @@
+{
+  "name": "pos_api",
+  "sources": ["../pos_api_symbols.c", "../logic/pos_dialog_logic.c", "../logic/pos_file_logic.c", "api_stubs.c", "pos_api_symbols_test.c", "pos_dialog_test.c", "pos_file_test.c", "host_main.c"],
+  "include_dirs": ["../include", "../include_sys", "../logic", "../../pos_ui/include"],
+  "defines": ["POS_HOST=1"],
+  "cflags": ["-Wno-format-truncation"],
+  "libs": ["m"]
+}

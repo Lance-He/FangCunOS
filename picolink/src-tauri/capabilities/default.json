@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "主窗口的权限。窗口是异形的（无系统边框、透明、固定大小），页眉是自绘的，所以加了最小化、关闭、拖动、置顶、设大小、居中需要的窗口权限；另外加了设置 WebView 缩放的权限，用来在高 DPI 下保持 1 设计像素 = 整数个物理像素。窗口区域由自定义命令 set_window_shape 设置。只加需要的。",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-size",
+    "core:window:allow-center",
+    "core:webview:allow-set-webview-zoom"
+  ]
+}

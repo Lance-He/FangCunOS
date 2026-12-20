@@ -1,0 +1,152 @@
+# PicoOS app API symbol whitelist (docs/03_design/M2_实施规格.md §6.6).
+# api_version,0.4
+#
+# One symbol per line:  +,<name an app links against>[,<system function it maps to>]
+# The firmware resolves an app's undefined symbols against this list only;
+# tools/gen_api_symbols.py turns it into pos_api_symbols.c (sorted, binary search).
+# The list stops misuse, not malicious code: native code can touch registers directly.
+
+# ---- pos_api.h ----
++,pos_app_next_event
++,pos_app_exit_requested
++,pos_app_canvas
++,pos_app_update
++,pos_app_millis
++,pos_app_sleep_ms
++,pos_app_time
++,pos_app_random
++,pos_app_log
++,pos_app_id
++,pos_app_dialog
++,pos_app_beep
++,pos_app_play
++,pos_app_sound_stop
+# files (API 0.4, M5 spec §3)
++,pos_file_open
++,pos_file_close
++,pos_file_read
++,pos_file_write
++,pos_file_seek
++,pos_file_sync
++,pos_file_stat
++,pos_file_remove
++,pos_file_rename
++,pos_file_mkdir
++,pos_dir_open
++,pos_dir_next
++,pos_dir_close
++,pos_file_free_kb
+
+# ---- pos_ui.h ----
++,pos_canvas_width
++,pos_canvas_height
++,pos_canvas_clear
++,pos_canvas_pixel
++,pos_canvas_get_pixel
++,pos_canvas_fill_rect
++,pos_canvas_rect
++,pos_canvas_round_rect
++,pos_canvas_line
++,pos_canvas_circle
++,pos_canvas_invert_rect
++,pos_canvas_bitmap_g4
++,pos_text_draw
++,pos_text_width
++,pos_text_line_height
++,pos_text_draw_box
++,pos_text_draw_wrapped
++,pos_text_has_glyphs
+
+# ---- C library ----
++,memcpy
++,memmove
++,memset
++,memcmp
++,strlen
++,strnlen
++,strcmp
++,strncmp
++,strcpy
++,strncpy
++,strcat
++,strncat
++,strchr
++,strrchr
++,strstr
++,strtol
++,strtoul
++,atoi
++,abs
++,labs
++,qsort
++,bsearch
++,snprintf
++,vsnprintf
+
+# ---- math ----
++,sinf
++,cosf
++,tanf
++,sqrtf
++,floorf
++,ceilf
++,fabsf
++,powf
++,atan2f
++,fmodf
++,roundf
++,sin
++,cos
++,tan
++,sqrt
++,floor
++,ceil
++,fabs
++,pow
++,atan2
++,fmod
++,round
+
+# ---- memory: the app's own heap ----
++,malloc,pos_app_malloc
++,calloc,pos_app_calloc
++,realloc,pos_app_realloc
++,free,pos_app_free
+
+# ---- ending the app abnormally: logged as a crash, then a restart ----
++,abort,pos_app_abort
++,__assert_func,pos_app_assert_func
+
+# ---- compiler run-time (libgcc), as the example apps need them ----
+# 64-bit integers
++,__divdi3
++,__udivdi3
++,__moddi3
++,__umoddi3
++,__ashldi3
++,__ashrdi3
++,__lshrdi3
++,__muldi3
+# double precision
++,__adddf3
++,__subdf3
++,__muldf3
++,__divdf3
++,__negdf2
++,__eqdf2
++,__nedf2
++,__ltdf2
++,__ledf2
++,__gtdf2
++,__gedf2
++,__unorddf2
++,__fixdfsi
++,__fixunsdfsi
++,__fixdfdi
++,__floatsidf
++,__floatunsidf
++,__floatdidf
++,__extendsfdf2
++,__truncdfsf2
+# single precision (the FPU has no divide)
++,__divsf3

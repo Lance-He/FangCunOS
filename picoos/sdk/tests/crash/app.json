@@ -1,0 +1,7 @@
+{
+  "id": "com.picoos.test.crash",
+  "name": { "zh": "测试：崩溃", "en": "Test: crash" },
+  "version": "1.0.0",
+  "description": "1 秒后写空指针，验证崩溃提示",
+  "stack_kb": 16
+}

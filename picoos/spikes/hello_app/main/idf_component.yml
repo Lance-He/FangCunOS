@@ -1,0 +1,3 @@
+dependencies:
+  # Provides include(elf_loader) / project_elf() for building hello.app.elf.
+  espressif/elf_loader: "2.*"

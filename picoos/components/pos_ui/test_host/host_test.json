@@ -1,0 +1,19 @@
+{
+  "name": "pos_ui",
+  "sources": [
+    "../logic/pos_ui_canvas.c",
+    "../logic/pos_ui_utf8.c",
+    "../logic/pos_ui_font.c",
+    "../logic/pos_ui_text.c",
+    "../../pos_core/src/port_host.c",
+    "../../pos_core/src/pos_mutex.c",
+    "ui_test_util.c",
+    "pos_ui_canvas_test.c",
+    "pos_ui_utf8_test.c",
+    "pos_ui_text_test.c",
+    "host_main.c"
+  ],
+  "include_dirs": ["../include", "../logic", "../third_party", "../../pos_core/include", "../../pos_core/src"],
+  "defines": ["POS_HOST=1"],
+  "libs": ["pthread", "m"]
+}
