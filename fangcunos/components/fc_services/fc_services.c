@@ -250,6 +250,8 @@ esp_err_t fc_services_start_storage(void) {
     fc_status_set_card(info.present, info.mounted, info.needs_format, info.capacity_bytes, info.free_bytes);
     ESP_LOGI(TAG, "M2: card present=%d mounted=%d needs_format=%d", info.present ? 1 : 0, info.mounted ? 1 : 0,
              info.needs_format ? 1 : 0);
+    fc_evlog_init();     // idempotent; lets the migration below reach events.log
+    fc_migrate_card();   // FangCunOS 0.6.0: /PicoOS -> /FangCun, before the apps are scanned
     return fc_apps_init();
 }
 

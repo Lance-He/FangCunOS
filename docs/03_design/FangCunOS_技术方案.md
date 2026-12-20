@@ -499,7 +499,7 @@ int app_main(int argc, char* argv[]) {
 - 枚举只追加不重排；
 - 第一版接口宁少勿多，加容易、删要升主版本。
 
-开放给 APP 的符号范围：`pos_*` 接口；精选的 C 标准库（字符串、格式化、数学、`malloc` 系列映射到 APP 区）；编译器运行时辅助函数。**不开放**：文件系统的原始 `fopen`（改走 `fc_file_*`，带路径权限）、任何驱动与外设接口、NVS、Flash、网络原始接口。
+开放给 APP 的符号范围：`fc_*` 接口；精选的 C 标准库（字符串、格式化、数学、`malloc` 系列映射到 APP 区）；编译器运行时辅助函数。**不开放**：文件系统的原始 `fopen`（改走 `fc_file_*`，带路径权限）、任何驱动与外设接口、NVS、Flash、网络原始接口。
 
 ### 8.6 权限
 
@@ -580,7 +580,7 @@ int app_main(int argc, char* argv[]) {
 
 ```
 TF 卡根目录/
-└── FangCunOS/
+└── FangCun/
     ├── apps/                  已安装的 APP，每个一个目录
     │   └── <appid>/
     ├── apps_data/             APP 的私有数据，与程序分开，升级和重装不丢

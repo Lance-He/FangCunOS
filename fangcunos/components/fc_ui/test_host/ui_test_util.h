@@ -41,7 +41,7 @@ const uint8_t* ui_font_bold(size_t* size);
 bool ui_font_init(size_t cache_bytes);
 
 /*
- * fc_test.h prints the expression text into a 160-byte buffer and long expressions
+ * fc_test.h prints the expression text into a 256-byte buffer and long expressions
  * trip -Werror=format-truncation on the host. These wrappers evaluate into short
  * locals first; the failure line number still points at the check.
  */

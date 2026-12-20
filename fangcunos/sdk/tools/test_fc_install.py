@@ -29,7 +29,9 @@ APP = "com.fangcun.hello"
 
 class FakeDevice:
     def __init__(self):
-        self.m5 = True              # firmware 0.5.0: disabled/crashes/has_data per app, launch / stop exist
+        self.m5 = True              # firmware 0.5.0 on: disabled/crashes/has_data per app, launch / stop exist
+        self.os = "FangCunOS"       # "PicoOS": a device not yet flashed with FangCunOS
+        self.os_version = "0.6.0"
         self.locked = False
         self.running: str | None = None
         self.apps: dict[str, dict] = {}
@@ -79,7 +81,7 @@ class FakeDevice:
                 body = self._body()
                 dev.calls.append(f"{method} {path}")
                 if method == "GET" and path == "hello":
-                    return self._send(200, {"ok": True, "proto": 1, "os": "FangCunOS", "os_version": "0.5.0",
+                    return self._send(200, {"ok": True, "proto": 1, "os": dev.os, "os_version": dev.os_version,
                                             "build": "1234abcd", "device_id": "84c7bb5f71a4", "name": "Pico-71A4",
                                             "model": "RDP-G01-W", "port": dev.port, "paired": self._authed()})
                 if method == "POST" and path == "pair/request":
@@ -363,6 +365,30 @@ class Command(Base):
             self.assertTrue(any("未找到设备" in s for s in self.out))
         finally:
             pi.discover = real
+
+    def test_check_os(self):
+        pi.check_os({"os": "FangCunOS", "os_version": "0.6.0"})
+        pi.check_os({})                                   # no "os" field: let the other checks decide
+        with self.assertRaisesRegex(pi.InstallError, "PicoOS 0.5.0.*USB"):
+            pi.check_os({"os": "PicoOS", "os_version": "0.5.0"})
+        with self.assertRaisesRegex(pi.InstallError, "不是 FangCunOS"):
+            pi.check_os({"os": "SomethingElse"})
+
+    def test_device_still_on_picoos_is_refused_before_pairing(self):
+        app = pi.SDK / "examples" / "hello"
+        elf = next((app / "build").glob("*.app.elf"), None)
+        if elf is None:
+            self.skipTest("hello is not built")
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            self.skipTest("Pillow missing")
+        self.dev.os, self.dev.os_version = "PicoOS", "0.5.0"
+        code = pi.run(["--app", str(app), "--elf", str(elf), "--host", f"127.0.0.1:{self.dev.port}"], self.ask, self.log)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("PicoOS 0.5.0" in s and "USB" in s for s in self.out), self.out)
+        self.assertEqual(self.dev.calls, ["GET hello"])     # no pairing, no upload
+        self.assertEqual(self.dev.apps, {})
 
     def test_whole_command_on_the_hello_example(self):
         """fc_check_syms + fc_pack on the real example, then the fake device."""

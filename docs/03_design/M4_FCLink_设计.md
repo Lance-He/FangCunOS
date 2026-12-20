@@ -1,5 +1,7 @@
 # M4 FCLink：电脑端管理软件 + 设备端联机服务
 
+> 改名说明：本文写于 2026-12-20 改名之前，名字已统一换成新名字：FangCunOS 原名 PicoOS，FCLink 原名 PicoLink，代码前缀 `fc_` 原为 `pos_`，TF 卡目录 `/FangCun` 原为 `/PicoOS`，NVS 命名空间 `fangcun_*` 原为 `picoos_*`。文中出现的版本号（FangCunOS 0.5.0 及以前、FCLink 0.3.0 及以前、应用接口 0.x）都是当时 PicoOS / PicoLink 的版本。见 [docs/README.md](../README.md) 的“改名说明”。
+
 状态：设计完成，待编码（2026-12-19）。协议细节见 [M4_FCLink_协议.md](M4_FCLink_协议.md)。
 
 ## 1. 目标

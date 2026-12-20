@@ -381,13 +381,14 @@ def install(dev: Device, app_id: str, files: list[tuple[str, bytes]], launch: bo
         raise InstallError("设备没有插卡，或卡没挂载")
     if not r.ok:
         raise InstallError(f"读应用列表失败：{r.message}")
-    # "running" has been in the list since protocol v1; remote stop / launch need FangCunOS 0.5.0,
+    # "running" has been in the list since protocol v1; remote stop / launch need firmware 0.5.0
+    # (still called PicoOS then; every FangCunOS has them),
     # where old firmware answers 404 not_found for the unknown path.
     if r.json.get("running") == app_id:
         log(f"设备正在运行 {app_id}，先停止")
         s = dev.req("POST", "apps/stop", timeout=20)
         if s.status == 404:
-            raise InstallError(f"设备正在运行 {app_id}，这版固件不能远程停止（0.5.0 起才能），请先在设备上退出它再装")
+            raise InstallError(f"设备正在运行 {app_id}，这版固件不能远程停止（PicoOS 0.5.0 起才能），请先在设备上退出它再装")
         if not s.ok:
             raise InstallError(f"停止失败：{explain(s)}")
 
@@ -418,9 +419,21 @@ def install(dev: Device, app_id: str, files: list[tuple[str, bytes]], launch: bo
         return True
     if s.status == 404:
         # the app was committed a moment ago, so 404 means the firmware has no launch endpoint
-        log("设备固件太旧（远程启动要 FangCunOS 0.5.0 起），请在设备的桌面上打开它")
+        log("设备固件太旧（远程启动要 PicoOS 0.5.0 起），请在设备的桌面上打开它")
         return True
     raise InstallError(f"启动失败：{explain(s)}")
+
+
+def check_os(hello: dict) -> None:
+    """Apps built with this SDK use API 1.0 (fc_* names, FangCunOS 0.6.0 and later). A device that
+    still runs PicoOS (<= 0.5.0, the name before 2026-12-20) cannot load them, and cannot take the
+    FangCunOS image over Wi-Fi either: it has to be flashed by USB once."""
+    os_name = hello.get("os")
+    if os_name == "PicoOS":
+        raise InstallError(f"设备上还是 PicoOS {hello.get('os_version', '?')}，它运行不了这个 SDK 编出的应用（接口 1.0）。"
+                           "请先用 USB 把设备升级到 FangCunOS（源码树里的 tools\\flash_app.ps1），再装应用")
+    if os_name is not None and os_name != "FangCunOS":
+        raise InstallError(f"设备系统是 {os_name!r}，不是 FangCunOS")
 
 
 def explain(r: Resp) -> str:
@@ -462,6 +475,7 @@ def run(argv: list[str] | None = None, ask=input, log=print) -> int:
             h = dev.req("GET", "hello", auth=False, timeout=5)
             if not h.ok or "device_id" not in h.json:
                 raise InstallError(f"{host}:{port} 不是 FangCunOS 设备，或没有回应 hello：{h.message}")
+            check_os(h.json)
             if int(h.json.get("proto", 1)) > 1:
                 raise InstallError(f"设备的协议版本 {h.json['proto']} 比这个工具新，请更新 SDK")
             ensure_paired(dev, h.json, ask, log, a.repair)

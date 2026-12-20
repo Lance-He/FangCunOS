@@ -71,7 +71,7 @@ typedef struct {
 
     // What is on screen, to skip refreshes that change nothing.
     bool clock_valid;
-    char clock_time[8];
+    char clock_time[16];         ///< "HH:MM", or "FangCunOS" while the time is unset
     char clock_date[64];
     char home_sub_sig[96];
     char bar_sig[48];

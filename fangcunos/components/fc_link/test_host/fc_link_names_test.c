@@ -221,8 +221,25 @@ FC_TEST(routes_app_control) {
     FC_EXPECT(fc_link_route_needs_auth(FcLinkRouteAppEnable));
 }
 
+FC_TEST(discovery_probe) {
+    FC_EXPECT_EQ_INT(FC_LINK_PROBE_LEN, 7);
+    FC_EXPECT(fc_link_is_probe("FCLINK?", 7));
+    char with_nul[8] = "FCLINK?";
+    FC_EXPECT(!fc_link_is_probe(with_nul, 8));          // trailing NUL: wrong length
+    FC_EXPECT(!fc_link_is_probe("FCLINK?", 6));
+    FC_EXPECT(!fc_link_is_probe("FCLINK", 6));
+    FC_EXPECT(!fc_link_is_probe("PICOLINK?", 9));       // the old PicoLink probe
+    FC_EXPECT(!fc_link_is_probe("PICOLINK?", 7));
+    FC_EXPECT(!fc_link_is_probe("fclink?", 7));         // case matters
+    FC_EXPECT(!fc_link_is_probe("FCLINK!", 7));
+    FC_EXPECT(!fc_link_is_probe(NULL, 7));
+    FC_EXPECT(!fc_link_is_probe("FCLINK?", 0));
+    FC_EXPECT(!fc_link_is_probe("FCLINK?", -1));
+}
+
 static const FcTestCase k_cases[] = {
     FC_CASE(dir_names),  FC_CASE(file_paths),   FC_CASE(routes_simple), FC_CASE(routes_apps),
     FC_CASE(routes_ota), FC_CASE(query_values), FC_CASE(bearer_header), FC_CASE(routes_app_control),
+    FC_CASE(discovery_probe),
 };
 const FcTestSuite fc_link_suite_names = FC_SUITE("names", k_cases);

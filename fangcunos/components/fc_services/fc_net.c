@@ -768,6 +768,7 @@ void fc_net_init(void) {
         s.st.last_result = FcNetResultStorage;
         fc_evlog("net unavailable: nvs %s", esp_err_to_name(err));
     } else {
+        fc_migrate_nvs();       // FangCunOS 0.6.0: picoos_* -> fangcun_*, before anyone opens them
         nvs_load_saved();
         status_ssid_locked();   // not started yet: no other thread
     }

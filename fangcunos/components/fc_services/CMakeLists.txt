@@ -36,6 +36,7 @@ idf_component_register(
         "fc_logring.c"
         "fc_ota.c"
         "fc_app_ctl.c"
+        "fc_migrate.c"
         "logic/fc_evq.c"
         "logic/fc_input_logic.c"
         "logic/fc_apps_scan.c"
@@ -47,6 +48,7 @@ idf_component_register(
         "logic/fc_sound_tunes.c"
         "logic/fc_link_logic.c"
         "logic/fc_app_guard.c"
+        "logic/fc_migrate_logic.c"
     INCLUDE_DIRS "include" "include_sys"
     PRIV_INCLUDE_DIRS "." "logic"
     REQUIRES fc_api fc_ui esp_common

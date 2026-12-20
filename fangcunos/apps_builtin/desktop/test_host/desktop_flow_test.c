@@ -190,6 +190,8 @@ FC_TEST(home_no_card_and_no_time) {
     FC_EXPECT(fake_drew("TF 卡"));
     FC_EXPECT(fake_drew("—"));
     FC_EXPECT(fake_drew("FangCunOS"));
+    FC_EXPECT(strcmp(s_desk.clock_time, "FangCunOS") == 0);   // the big clock line, not cut to 7 chars
+    FC_EXPECT(!fake_drew("FangCun"));
     FC_EXPECT(fake_drew("时间未设置"));
     FC_EXPECT(!fake_drew("时间未设置，点此设置"));
     FC_EXPECT(fake_drew("87%+"));

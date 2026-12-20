@@ -152,8 +152,12 @@ powershell -ExecutionPolicy Bypass -File tools\idf.ps1 -B build_ci -D SDKCONFIG=
 ## 从 PicoOS 升级到 FangCunOS
 
 - **第一次只能用 USB 烧录**（下面的 `flash_app.ps1`）。PicoOS 0.5.0 及以前的 Wi-Fi 升级只接受工程名 `picoos`，而现在的工程名是 `fangcunos`，产物是 `build\fangcunos.bin`。烧上 0.6.0 以后，后续版本可以照常用 FCLink 做 Wi-Fi 升级。
-- **设置不会丢。** 新固件开机时做一次迁移：把 NVS 里 `picoos_cfg`、`picoos_net`、`picoos_apps`、`picoos_link` 四个命名空间的内容抄到 `fangcun_cfg`、`fangcun_net`、`fangcun_apps`、`fangcun_link`。只读旧的、写新的，不擦除。
-- **TF 卡目录改名。** 挂载卡时，如果卡上只有 `/PicoOS` 没有 `/FangCun`，就把它改名为 `/FangCun`；应用数据目录 `data/com.picoos.*` 改名为 `data/com.fangcun.*`。不格式化，不删除。
+- **设置不会丢。** 新固件开机时做一次迁移：把 NVS 里 `picoos_cfg`、`picoos_net`、`picoos_apps`、`picoos_link` 四个命名空间的键复制到 `fangcun_cfg`、`fangcun_net`、`fangcun_apps`、`fangcun_link`：只复制新命名空间里还没有的键，已有的不覆盖。每个命名空间全部复制成功后，才在单独的命名空间 `fangcun_mig` 里记下完成标记；失败了下次开机重试，中途断电也安全。旧键不删，不擦除。
+- **TF 卡目录改名。** 开机、热插拔、关机失败后重新挂载，这三种挂载卡的时候都会做：
+  - 没有 `/FangCun` 时，把 `/PicoOS` 整体改名为 `/FangCun`。
+  - 两个都有时合并一层：`/PicoOS` 下的每一项，`/FangCun` 里没有就搬过去；同名的目录再往下看一层，没有的搬，有的保留。已存在的一律不覆盖。
+  - 然后把 `data/com.picoos.<x>` 改名为 `data/com.fangcun.<x>`（后者已存在时不动）。
+  - 旧的 `/PicoOS` 不删，合并后可能留下空目录或冲突的项，要自己清理。每个目录最多处理 64 项，超出的跳过。不格式化。
 - **旧应用要重新编译。** 应用接口从 0.4 升到 1.0，接口名从 `pos_` 变成 `fc_`。卡上 PicoOS 时期装的应用会被判为版本不兼容，不能启动；用新 SDK 重新编译后再装（见 `sdk/README.md`）。
 - **电脑端换成 FCLink。** 旧的 PicoLink 发现不了新固件。
 - **环境变量改名。** `PICOOS_IDF_PATH`、`PICOOS_IDF_TOOLS_PATH`、`PICOOS_PYTHON_DIR`、`PICOOS_HOST_CC` 改成 `FANGCUN_` 开头，设过的要跟着改。

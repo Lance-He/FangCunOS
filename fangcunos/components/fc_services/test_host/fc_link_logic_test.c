@@ -370,6 +370,8 @@ FC_TEST(ota_tenths_and_name) {
     FC_EXPECT(fc_ota_project_ok(name, sizeof name));
     char other[32] = "fangcunos2";
     FC_EXPECT(!fc_ota_project_ok(other, sizeof other));
+    char old_name[32] = "picoos";   // PicoOS <= 0.5.0: refused, the first FangCunOS goes over USB
+    FC_EXPECT(!fc_ota_project_ok(old_name, sizeof old_name));
     char hello[32] = "hello_app";
     FC_EXPECT(!fc_ota_project_ok(hello, sizeof hello));
     FC_EXPECT(!fc_ota_project_ok(NULL, 32));

@@ -12,6 +12,7 @@
     "../logic/fc_sound_tunes.c",
     "../logic/fc_link_logic.c",
     "../logic/fc_app_guard.c",
+    "../logic/fc_migrate_logic.c",
     "../../../managed_components/espressif__cjson/cJSON/cJSON.c",
     "fc_evq_test.c",
     "fc_input_logic_test.c",
@@ -24,6 +25,7 @@
     "fc_sound_test.c",
     "fc_link_logic_test.c",
     "fc_app_guard_test.c",
+    "fc_migrate_test.c",
     "host_main.c"
   ],
   "include_dirs": [
@@ -41,6 +43,6 @@
   "cflags": [
     "-Wno-format-truncation"
   ],
-  "_cflags_why": "fc_test.h formats the absolute __FILE__ into a 160-byte buffer; GCC 16 flags the possible cut",
+  "_cflags_why": "fc_test.h formats the absolute __FILE__ into a 256-byte buffer; GCC 16 flags the possible cut",
   "libs": []
 }

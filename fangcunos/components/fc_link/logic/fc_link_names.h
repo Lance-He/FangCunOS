@@ -86,6 +86,14 @@ bool fc_link_query_u32(const char* uri, const char* key, uint32_t def, uint32_t*
 /// "Bearer <32 lower-case hex>" (scheme case-insensitive, surrounding blanks ok).
 bool fc_link_bearer_parse(const char* value, uint8_t token[16]);
 
+/// UDP discovery probe (protocol §2): exactly these bytes, no NUL. Renamed from
+/// "PICOLINK?" (9 bytes) in FangCunOS 0.6.0; the length always comes from the text.
+#define FC_LINK_PROBE "FCLINK?"
+#define FC_LINK_PROBE_LEN (sizeof(FC_LINK_PROBE) - 1)
+
+/// Whether a received datagram of `n` bytes is the discovery probe.
+bool fc_link_is_probe(const void* buf, int n);
+
 #ifdef __cplusplus
 }
 #endif

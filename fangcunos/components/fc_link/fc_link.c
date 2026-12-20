@@ -28,6 +28,7 @@
 #include "lwip/sockets.h"
 #include "nvs.h"
 #include "fc_link_internal.h"
+#include "fc_link_names.h"
 #include "fc_link_sys.h"
 #include "fc_services.h"
 
@@ -207,7 +208,7 @@ static void disc_poll(void) {
         socklen_t from_len = sizeof(from);
         const int n = recvfrom(g_link->udp, buf, sizeof(buf), 0, (struct sockaddr*)&from, &from_len);
         if (n < 0) return;  // EWOULDBLOCK: nothing more
-        if (n != 9 || memcmp(buf, "FCLINK?", 9) != 0) continue;
+        if (!fc_link_is_probe(buf, n)) continue;
         if (!fc_link_rate_allow(&g_link->disc_rate, link_now_ms(), DISC_MAX_PER_S, 1000u)) continue;
         link_lock();
         if (g_link->hello_udp != NULL) {

@@ -50,6 +50,6 @@ direct_dependencies:
 - espressif/cjson
 - espressif/elf_loader
 - idf
-manifest_hash: d7b411264c996e003993bbde014bc5a0118ed8a147ca648d95b832d3416a4535
+manifest_hash: e71271540a09bfafae04d5b81d9ddc90bdbb7bf7ea8e33941a64741c99f9322d
 target: esp32s3
 version: 3.0.0

@@ -1,0 +1,152 @@
+# FangCunOS app API symbol whitelist (docs/03_design/M2_实施规格.md §6.6).
+# api_version,1.0
+#
+# One symbol per line:  +,<name an app links against>[,<system function it maps to>]
+# The firmware resolves an app's undefined symbols against this list only;
+# tools/gen_api_symbols.py turns it into fc_api_symbols.c (sorted, binary search).
+# The list stops misuse, not malicious code: native code can touch registers directly.
+
+# ---- fc_api.h ----
++,fc_app_next_event
++,fc_app_exit_requested
++,fc_app_canvas
++,fc_app_update
++,fc_app_millis
++,fc_app_sleep_ms
++,fc_app_time
++,fc_app_random
++,fc_app_log
++,fc_app_id
++,fc_app_dialog
++,fc_app_beep
++,fc_app_play
++,fc_app_sound_stop
+# files (API 0.4, M5 spec §3)
++,fc_file_open
++,fc_file_close
++,fc_file_read
++,fc_file_write
++,fc_file_seek
++,fc_file_sync
++,fc_file_stat
++,fc_file_remove
++,fc_file_rename
++,fc_file_mkdir
++,fc_dir_open
++,fc_dir_next
++,fc_dir_close
++,fc_file_free_kb
+
+# ---- fc_ui.h ----
++,fc_canvas_width
++,fc_canvas_height
++,fc_canvas_clear
++,fc_canvas_pixel
++,fc_canvas_get_pixel
++,fc_canvas_fill_rect
++,fc_canvas_rect
++,fc_canvas_round_rect
++,fc_canvas_line
++,fc_canvas_circle
++,fc_canvas_invert_rect
++,fc_canvas_bitmap_g4
++,fc_text_draw
++,fc_text_width
++,fc_text_line_height
++,fc_text_draw_box
++,fc_text_draw_wrapped
++,fc_text_has_glyphs
+
+# ---- C library ----
++,memcpy
++,memmove
++,memset
++,memcmp
++,strlen
++,strnlen
++,strcmp
++,strncmp
++,strcpy
++,strncpy
++,strcat
++,strncat
++,strchr
++,strrchr
++,strstr
++,strtol
++,strtoul
++,atoi
++,abs
++,labs
++,qsort
++,bsearch
++,snprintf
++,vsnprintf
+
+# ---- math ----
++,sinf
++,cosf
++,tanf
++,sqrtf
++,floorf
++,ceilf
++,fabsf
++,powf
++,atan2f
++,fmodf
++,roundf
++,sin
++,cos
++,tan
++,sqrt
++,floor
++,ceil
++,fabs
++,pow
++,atan2
++,fmod
++,round
+
+# ---- memory: the app's own heap ----
++,malloc,fc_app_malloc
++,calloc,fc_app_calloc
++,realloc,fc_app_realloc
++,free,fc_app_free
+
+# ---- ending the app abnormally: logged as a crash, then a restart ----
++,abort,fc_app_abort
++,__assert_func,fc_app_assert_func
+
+# ---- compiler run-time (libgcc), as the example apps need them ----
+# 64-bit integers
++,__divdi3
++,__udivdi3
++,__moddi3
++,__umoddi3
++,__ashldi3
++,__ashrdi3
++,__lshrdi3
++,__muldi3
+# double precision
++,__adddf3
++,__subdf3
++,__muldf3
++,__divdf3
++,__negdf2
++,__eqdf2
++,__nedf2
++,__ltdf2
++,__ledf2
++,__gtdf2
++,__gedf2
++,__unorddf2
++,__fixdfsi
++,__fixunsdfsi
++,__fixdfdi
++,__floatsidf
++,__floatunsidf
++,__floatdidf
++,__extendsfdf2
++,__truncdfsf2
+# single precision (the FPU has no divide)
++,__divsf3

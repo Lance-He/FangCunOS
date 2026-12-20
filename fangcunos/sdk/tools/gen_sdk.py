@@ -10,7 +10,7 @@
     cmake/          fc_app.cmake, sdkconfig.app.defaults, and elf_loader.cmake with its
                     Apache-2.0 license (copied from espressif/elf_loader in managed_components)
     tools/          fc_pack.py, fc_check_syms.py, fc_install.py, gen_icons.py
-    fc_app_stub/   the link-only component apps list in PRIV_REQUIRES
+    fc_app_stub/    the link-only component apps list in PRIV_REQUIRES
     examples/       every example app (sources, app.json, icon.png; no build/)
     README.md       sdk/README.md
     api_symbols.csv the symbol whitelist of this interface version

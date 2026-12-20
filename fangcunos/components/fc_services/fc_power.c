@@ -416,6 +416,7 @@ static void remount_card(void) {
         (void)fc_hal_storage_info(&info);
     }
     fc_status_set_card(info.present, info.mounted, info.needs_format, info.capacity_bytes, info.free_bytes);
+    fc_migrate_card();  // no-op unless the card still has /PicoOS
 }
 
 void fc_power_shutdown(FcShutdownReason reason) {

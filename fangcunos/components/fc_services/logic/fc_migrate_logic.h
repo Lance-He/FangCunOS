@@ -31,6 +31,43 @@ typedef struct {
 /// The namespaces to copy, old -> new. `count` receives the number of pairs.
 const FcMigrateNvsPair* fc_migrate_nvs_pairs(size_t* count);
 
+/// Namespace of the completion marks: one u8 key per pair, named after the old
+/// namespace ("picoos_cfg", ...). A pair with a mark is never looked at again.
+#define FC_MIGRATE_MARK_NS "fangcun_mig"
+
+/// What the migration of one pair needs from NVS. Every function returns true on
+/// success. `ctx` is passed through.
+typedef struct {
+    /// Whether the pair's completion mark is set.
+    bool (*is_marked)(void* ctx, const FcMigrateNvsPair* pair);
+    /// Calls visit(run, key, type) for every entry of pair->old_ns, stopping early
+    /// when visit returns false. A missing or empty old namespace is a success with
+    /// no visits; false only when the old namespace could not be read.
+    bool (*for_each_old)(void* ctx, const FcMigrateNvsPair* pair,
+                         bool (*visit)(void* run, const char* key, int type), void* run);
+    /// Whether `key` already exists in pair->new_ns.
+    bool (*exists_in_new)(void* ctx, const FcMigrateNvsPair* pair, const char* key);
+    /// Copies one entry old -> new (read old, write new; the old one stays).
+    bool (*copy)(void* ctx, const FcMigrateNvsPair* pair, const char* key, int type);
+    /// Commits pair->new_ns.
+    bool (*commit_new)(void* ctx, const FcMigrateNvsPair* pair);
+    /// Sets and commits the completion mark.
+    bool (*set_mark)(void* ctx, const FcMigrateNvsPair* pair);
+} FcMigrateNvsOps;
+
+typedef struct {
+    bool skipped;   ///< the mark was already set: nothing was read
+    int copied;     ///< entries copied into the new namespace
+    int kept;       ///< entries the new namespace already had (FangCunOS's value wins)
+    int failed;     ///< copies, reads or the commit that failed: no mark, retried next boot
+    bool marked;    ///< the mark was written in this run
+} FcMigrateNvsResult;
+
+/// Power-loss safe migration of one pair: skipped when marked; otherwise copies
+/// only the keys the new namespace lacks, commits, and sets the mark only when
+/// nothing failed. A retry after a power cut copies just what is still missing.
+FcMigrateNvsResult fc_migrate_nvs_pair(const FcMigrateNvsOps* ops, void* ctx, const FcMigrateNvsPair* pair);
+
 /// What to do with one entry of the old card root (or of one of its shared
 /// sub-directories) given whether an entry of the same name exists in the new root.
 typedef enum {

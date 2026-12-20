@@ -14,6 +14,46 @@ const FcMigrateNvsPair* fc_migrate_nvs_pairs(size_t* count) {
     return k_pairs;
 }
 
+typedef struct {
+    const FcMigrateNvsOps* ops;
+    void* ctx;
+    const FcMigrateNvsPair* pair;
+    FcMigrateNvsResult* res;
+} PairRun;
+
+static bool visit_entry(void* run, const char* key, int type) {
+    PairRun* r = run;
+    if (key == NULL || key[0] == '\0') {
+        r->res->failed++;
+        return true;
+    }
+    if (r->ops->exists_in_new(r->ctx, r->pair, key)) {
+        r->res->kept++;
+    } else if (r->ops->copy(r->ctx, r->pair, key, type)) {
+        r->res->copied++;
+    } else {
+        r->res->failed++;
+    }
+    return true;
+}
+
+FcMigrateNvsResult fc_migrate_nvs_pair(const FcMigrateNvsOps* ops, void* ctx, const FcMigrateNvsPair* pair) {
+    FcMigrateNvsResult res = { 0 };
+    if (ops == NULL || pair == NULL) {
+        res.failed = 1;
+        return res;
+    }
+    if (ops->is_marked(ctx, pair)) {
+        res.skipped = true;
+        return res;
+    }
+    PairRun run = { ops, ctx, pair, &res };
+    if (!ops->for_each_old(ctx, pair, visit_entry, &run)) res.failed++;
+    if (res.failed == 0 && res.copied > 0 && !ops->commit_new(ctx, pair)) res.failed++;
+    if (res.failed == 0) res.marked = ops->set_mark(ctx, pair);
+    return res;
+}
+
 FcMigrateAction fc_migrate_card_action(bool is_dir, bool exists_in_new, int depth) {
     if (!exists_in_new) return FcMigrateMove;
     if (is_dir && depth == 0) return FcMigrateDescend;

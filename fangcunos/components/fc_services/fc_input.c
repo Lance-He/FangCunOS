@@ -267,6 +267,7 @@ static void poll_card(void) {
         (void)fc_hal_storage_info(&info);
         fc_status_set_card(info.present, info.mounted, info.needs_format, info.capacity_bytes, info.free_bytes);
         fc_evlog("card inserted mounted=%d err=%s", info.mounted ? 1 : 0, esp_err_to_name(err));
+        fc_migrate_card();  // a card last used by PicoOS
     } else {
         fc_status_set_card(false, false, false, 0, 0);
         fc_evlog("card removed");

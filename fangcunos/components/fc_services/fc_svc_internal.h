@@ -45,6 +45,15 @@ void fc_evlog_init(void);
 /// /sdcard/FangCun/system/events.log when the card is mounted. English only.
 void fc_evlog(const char* format, ...) __attribute__((format(printf, 1, 2)));
 
+/* ---- One-time PicoOS -> FangCunOS migration (fc_migrate.c, FangCunOS 0.6.0) ---- */
+
+/// Copies the old NVS namespaces into the new ones (only while a new one is empty).
+/// Right after nvs_flash_init(), before any service opens its namespace.
+void fc_migrate_nvs(void);
+/// Moves /sdcard/PicoOS to /sdcard/FangCun and renames data/com.picoos.* dirs.
+/// After every successful card mount. Never deletes, never overwrites, never formats.
+void fc_migrate_card(void);
+
 /* ---- gui (fc_gui.c), spec §6.1 ---- */
 
 typedef enum {

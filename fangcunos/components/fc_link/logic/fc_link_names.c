@@ -4,6 +4,10 @@
 
 #define API_PREFIX "/api/v1/"
 
+bool fc_link_is_probe(const void* buf, int n) {
+    return buf != NULL && n == (int)FC_LINK_PROBE_LEN && memcmp(buf, FC_LINK_PROBE, FC_LINK_PROBE_LEN) == 0;
+}
+
 static bool dir_char(char c) {
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
 }
