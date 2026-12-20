@@ -6,7 +6,7 @@
 | 日期 | 2026-12-15 |
 | 硬件 | 小纸 Pico（Read Pico，`RDP-G01-W`） |
 | 依据 | 官方固件 `MindReset/read_pico_firmware @ 6a247cc`（本地 `firmware/`）、[硬件手册](../01_hardware/小纸Pico_硬件详细资料.md)、Flipper Zero / TreaderOS / Espressif elf_loader 公开资料（见附录） |
-| 说明 | “FangCunOS”、API 前缀 `pos_`、包后缀 `.pap`、TF 卡目录 `/FangCun` 均为暂定名，可整体替换 |
+| 说明 | 2026-12-20 定名：系统 FangCunOS（中文名“方寸”）、API 前缀 `fc_`、TF 卡目录 `/FangCun`。此前的暂定名是 PicoOS、`pos_`、`/PicoOS`，见 [docs/README.md](../README.md) 的“改名说明”。包后缀 `.pap` 仍是暂定名 |
 
 文中凡标注 **【已核对】** 的结论来自本次对源码或官方文档的直接阅读；标注 **【待验证】** 的是需要在真机上做实验才能定论的假设，对应的实验已排进开发计划。
 
@@ -200,17 +200,17 @@ G4 防的是“误用”，防不住“恶意”。原生 APP 与系统运行在
 ┌────────────────────────────────────────────────────────────────────────┐
 │ L4  APP                                                                │
 │     内置 APP（编进固件）：桌面、应用管理、设置、硬件检测                │
-│     用户 APP（TF 卡 /FangCun/apps/，原生 ELF）                          │
+│     用户 APP（TF 卡 /FangCun/apps/，原生 ELF）                         │
 ├──────────────── 稳定接口：fc_api（符号白名单 + 版本号）───────────────┤
 │ L3  系统服务（每个服务一个线程，通过 record 名字查找）                 │
 │     gui · input · storage · power · loader · appmgr                    │
 │     notification · settings · dialogs · （后期：transfer）             │
 ├────────────────────────────────────────────────────────────────────────┤
-│ L2  内核原语 fc_core                                                  │
+│ L2  内核原语 fc_core                                                   │
 │     thread · mutex · message queue · pubsub · record · timer · log     │
 │     check（断言与崩溃记录）· app 内存区                                │
 ├────────────────────────────────────────────────────────────────────────┤
-│ L1  驱动抽象层 fc_hal  +  安全闸门 fc_guard                          │
+│ L1  驱动抽象层 fc_hal   +  安全闸门 fc_guard                           │
 │     hal_display · hal_touch · hal_power · hal_storage · hal_imu        │
 │     hal_buzzer · hal_led · hal_rtc · hal_board（板级锁、设备信息）     │
 ├────────────────────────────────────────────────────────────────────────┤
@@ -243,18 +243,18 @@ E:\Project\pico\
 ├── firmware/                 官方仓库，留档不动
 ├── dot_open_platform/        官方仓库，留档不动
 ├── docs/                     文档
-└── fangcunos/                   ← 新工程
+└── fangcunos/                ← 新工程
     ├── CMakeLists.txt
     ├── sdkconfig.defaults    继承官方配置，只追加不改动 120 MHz / HPM / PSRAM 项
     ├── partitions_16M.csv    第一阶段与官方完全一致
     ├── components/
     │   ├── vendor/           官方驱动原样拷贝 + VENDOR.lock（上游 commit 与每个文件的 SHA-256）
-    │   ├── fc_guard/        安全闸门
-    │   ├── fc_hal/          驱动抽象层
-    │   ├── fc_core/         内核原语
-    │   ├── fc_ui/           画布、字体、基础控件
-    │   ├── fc_services/     系统服务
-    │   └── fc_api/          对 APP 公开的头文件、api_symbols.csv、生成的符号表
+    │   ├── fc_guard/         安全闸门
+    │   ├── fc_hal/           驱动抽象层
+    │   ├── fc_core/          内核原语
+    │   ├── fc_ui/            画布、字体、基础控件
+    │   ├── fc_services/      系统服务
+    │   └── fc_api/           对 APP 公开的头文件、api_symbols.csv、生成的符号表
     ├── apps_builtin/         内置 APP
     ├── main/                 只做开机装配
     ├── sdk/                  给 APP 开发者：CMake 模板、打包脚本、示例 APP
@@ -309,7 +309,7 @@ APP 区做法：开机后从 PSRAM 最大连续块里一次划出 3 MB，之后�
 ```
 1. hal_board_init()          I2C 总线恢复 → IO 扩展器 → 墨水屏 → TF 卡探测 → 加速度计 → PMU 握手 HOST_READY → 触摸
 2. 只读装入 VCOM             PMU VCOM_GET 重试 3 次 → epd_set_vcom()（见 4.3）
-3. fc_core 初始化           record 表、日志、崩溃标记检查（上次是不是某个 APP 崩了）
+3. fc_core 初始化            record 表、日志、崩溃标记检查（上次是不是某个 APP 崩了）
 4. 启动服务                  settings → storage → power → input → gui（显示开机图）→ notification → loader
 5. 扫描应用                  内置 APP + TF 卡 /FangCun/apps/
 6. 进入桌面                  若上次锁屏前的 APP 声明了“唤醒后恢复”，直接回到该 APP
@@ -418,7 +418,7 @@ static void draw(FcCanvas* canvas, void* ctx) {
 }
 
 static void input(const FcInputEvent* ev, void* ctx) {
-    fc_mq_put((FcMq*)ctx, ev, 0);          // 输入回调里只转发，不做重活
+    fc_mq_put((FcMq*)ctx, ev, 0);            // 输入回调里只转发，不做重活
 }
 
 int app_main(int argc, char* argv[]) {
@@ -431,7 +431,7 @@ int app_main(int argc, char* argv[]) {
     FcInputEvent ev;
     while (fc_mq_get(q, &ev, FC_FOREVER) == FcOk) {
         if (ev.kind == FcInputKey && ev.key == FcKeyBack && ev.type == FcShort) break;
-        fc_view_port_update(vp, FcRefreshAuto);   // 请求重画，由系统决定波形
+        fc_view_port_update(vp, FcRefreshAuto);     // 请求重画，由系统决定波形
     }
 
     fc_gui_remove(vp);
@@ -695,12 +695,12 @@ sdk/
 ├── include/            fc_api 头文件（由 api_symbols.csv 生成，带版本号）
 ├── cmake/              fc_app.cmake：封装 elf_loader 的 project_elf()，固定编译参数
 ├── tools/
-│   ├── fc_pack.py     校验清单、计算 CRC、转换图标、打成 .pap
-│   └── fc_check.py    检查 ELF 引用的符号是否都在 api_symbols.csv 里（在电脑上就能发现缺符号）
+│   ├── fc_pack.py      校验清单、计算 CRC、转换图标、打成 .pap
+│   └── fc_check.py     检查 ELF 引用的符号是否都在 api_symbols.csv 里（在电脑上就能发现缺符号）
 └── examples/           hello、输入演示、文件读写、蜂鸣器
 ```
 
-开发步骤：写 `app.json`（清单源）和源码 → `idf.py build` 得到 `app.elf` → `fc_pack.py` 生成 `.pap` → 拷到 TF 卡 `FangCunOS/inbox/` → 插卡开机自动安装。
+开发步骤：写 `app.json`（清单源）和源码 → `idf.py build` 得到 `app.elf` → `fc_pack.py` 生成 `.pap` → 拷到 TF 卡 `FangCun/inbox/` → 插卡开机自动安装。
 
 崩溃排查：打包时保留带调试信息的 `.debug` 文件；设备崩溃日志里有 APP 的加载基址和崩溃地址，用 `elf_loader` 自带的 `elf_addr2line.py` 在电脑上还原到源码行。
 
@@ -767,7 +767,7 @@ sdk/
 | # | 决策 | 建议 | 影响范围 |
 | :-: | :--- | :--- | :--- |
 | 1 | 用户 APP 的运行时 | 原生 ELF（第 10 章）。**已确认（2026-12-14）**：走 Flipper 路线 | 决定 M4 的全部设计 |
-| 2 | 系统名称、TF 卡目录名、包后缀 | `FangCunOS`、`/FangCun`、`.pap` | 全局命名 |
+| 2 | 系统名称、TF 卡目录名、包后缀 | `FangCunOS`、`/FangCun`、`.pap`。**已定名（2026-12-20）**：原暂定 `PicoOS`、`/PicoOS` | 全局命名 |
 | 3 | 三个按键的系统约定 | 8.3 的表（左 = 返回，中 = 桌面，右 = APP 自定义）。**已确认（2026-12-14）** | 交互习惯，与官方演示固件不同 |
 | 4 | 官方驱动的引入方式 | 原样拷贝进 `fangcunos/components/vendor/` 并加锁文件 | 工程结构 |
 | 5 | VCOM 读取失败时的行为 | 只读、用默认值、显示警告、不提供标定页（4.3） | 硬件安全 |

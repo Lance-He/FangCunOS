@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROBE: &[u8; 9] = b"FCLINK?";
+pub const PROBE: &[u8; 7] = b"FCLINK?";
 pub const UDP_PORT: u16 = 7881;
 pub const HTTP_PORT: u16 = 7880;
 /// 本软件支持的协议版本

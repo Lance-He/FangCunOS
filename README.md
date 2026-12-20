@@ -1,6 +1,6 @@
 # 小纸 Pico 工作区
 
-硬件：小纸 Pico（Read Pico，型号 `RDP-G01-W`，ESP32-S3 + 4.7 英寸墨水屏）。本工作区用于在官方驱动之上开发自研 OS（代号 FangCunOS）。
+硬件：小纸 Pico（Read Pico，型号 `RDP-G01-W`，ESP32-S3 + 4.7 英寸墨水屏）。本工作区用于在官方驱动之上开发自研 OS：FangCunOS（中文名“方寸”，原名 PicoOS），以及配套的电脑端管理软件 FCLink（原名 PicoLink）。2026-12-20 改名，说明见 [docs/README.md](docs/README.md)。
 
 ## 目录
 
@@ -9,7 +9,8 @@
 | `docs/` | 全部文档，入口见 [docs/README.md](docs/README.md) | 自有文档可改；`02_official_mirror/` 只读 |
 | `firmware/` | 官方演示固件仓库 `MindReset/read_pico_firmware @ 6a247cc` | **留档，不修改** |
 | `dot_open_platform/` | 官方开放硬件资料仓库 `MindReset/dot_open_platform @ 64cf59e` | **留档，不修改** |
-| `fangcunos/`（待建） | 自研 OS 源码工程 | 新代码只写在这里 |
+| `fangcunos/` | 自研 OS FangCunOS 的源码工程（固件、应用 SDK、工具） | 固件代码只写在这里；`components/vendor/` 是官方驱动的原样拷贝，不能改 |
+| `fclink/` | 电脑端管理软件 FCLink（Tauri + React） | 电脑端代码只写在这里 |
 
 ## 必读
 

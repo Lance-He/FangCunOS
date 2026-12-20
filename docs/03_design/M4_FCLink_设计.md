@@ -34,10 +34,10 @@
 └───────────────┬──────────────────────────────────────┘
                 │ 局域网：UDP 7881（发现）＋ HTTP 7880（API）
 ┌───────────────┴──────────── 设备：FangCunOS ────────────┐
-│ fc_link（新组件）：HTTP 服务、发现、配对令牌、路由、  │
+│ fc_link（新组件）：HTTP 服务、发现、配对令牌、路由、   │
 │   RLE4 编码、APP 文件上传                              │
-│     │ 只通过 include_sys/fc_link_sys.h 调用 ↓         │
-│ fc_services：画面快照、输入注入、日志环、OTA、         │
+│     │ 只通过 include_sys/fc_link_sys.h 调用 ↓          │
+│ fc_services：画面快照、输入注入、日志环、OTA、          │
 │   设备上的确认提示、保持唤醒、设置项                     │
 │ desktop：设置里的“电脑连接”页面，配对码和升级确认弹窗    │
 │ main：开机时的崩溃计数和自动退回                        │
@@ -131,7 +131,7 @@
 3. **完成。**
    - SHA-256 一致；
    - `esp_ota_end` 通过；
-   - 镜像里的 `esp_app_desc_t.project_name` 必须是 `fangcunos`；
+   - 镜像里的 `esp_app_desc_t.project_name` 必须是 `fangcunos`（改名前是 `picoos`；因此从 PicoOS 升到 FangCunOS 的第一次只能用 USB 烧录，FCLink 也会拒绝工程名不对的镜像）；
    - 然后 `esp_ota_set_boot_partition`。
 4. **生效。** 电脑请求 apply 之后，设备显示“正在重启”，1 秒后重启。
 5. **自动退回。**

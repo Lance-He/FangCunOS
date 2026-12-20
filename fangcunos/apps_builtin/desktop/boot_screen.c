@@ -20,7 +20,7 @@ void boot_screen_begin(void) {
     fc_canvas_clear(c, FC_GRAY_WHITE);
 
     fc_text_draw_box(c, desktop_rect((DlRect){ 0, DL_BOOT_TITLE_Y, DL_SCREEN_W, DL_BOOT_TITLE_SIZE }),
-                      DL_BOOT_TITLE_SIZE, FcFontBold, FC_GRAY_BLACK, FcAlignCenter, "FangCunOS");
+                      DL_BOOT_TITLE_SIZE, FcFontBold, FC_GRAY_BLACK, FcAlignCenter, "方寸");
     fc_canvas_fill_rect(c, (DL_SCREEN_W - DL_BOOT_RULE_W) / 2, DL_BOOT_RULE_Y, DL_BOOT_RULE_W, DL_BOOT_RULE_H,
                          FC_GRAY_BLACK);
     fc_text_draw_box(c, desktop_rect((DlRect){ 0, DL_BOOT_SUB_Y, DL_SCREEN_W, DL_BOOT_SUB_SIZE }),

@@ -1,7 +1,7 @@
 //! 令牌保存：应用配置目录下的 tokens.json。
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +21,38 @@ pub struct PairedDevice {
 struct FileFormat {
     version: u32,
     devices: BTreeMap<String, PairedDevice>,
+}
+
+/// 改名前（PicoLink，0.3.0 及以前）的应用标识，也就是旧配置目录的名字。这里是有意保留的旧名。
+pub const LEGACY_CONFIG_DIR: &str = "com.picoos.picolink";
+
+/// 一次性迁移：新位置还没有 tokens.json、而旧配置目录里有时，把旧文件复制过来（旧文件不删）。
+/// `new_path` 是 `<配置根>/<新标识>/tokens.json`，旧文件在 `<配置根>/com.picoos.picolink/tokens.json`。
+/// 返回是否复制了文件。任何一步失败都当作没有旧文件，不影响启动。
+pub fn migrate_legacy_tokens(new_path: &Path) -> bool {
+    if new_path.exists() {
+        return false;
+    }
+    let Some(new_dir) = new_path.parent() else { return false };
+    let (Some(root), Some(name)) = (new_dir.parent(), new_path.file_name()) else { return false };
+    let old = root.join(LEGACY_CONFIG_DIR).join(name);
+    if old == new_path || !old.is_file() {
+        return false;
+    }
+    if std::fs::create_dir_all(new_dir).is_err() {
+        return false;
+    }
+    // 先写到临时文件再改名，避免留下半个文件
+    let tmp = new_path.with_extension("json.tmp");
+    if std::fs::copy(&old, &tmp).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return false;
+    }
+    if std::fs::rename(&tmp, new_path).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return false;
+    }
+    true
 }
 
 pub struct TokenStore {
@@ -123,5 +155,39 @@ mod tests {
         assert!(TokenStore::load(Some(p.clone())).all().is_empty());
         assert!(p.with_extension("json.bad").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn legacy_tokens_are_copied_once() {
+        let root = std::env::temp_dir().join(format!("fclink_migrate_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let old_dir = root.join(LEGACY_CONFIG_DIR);
+        let new_path = root.join("com.fangcun.fclink").join("tokens.json");
+
+        // 没有旧文件：什么都不做，也不建目录
+        assert!(!migrate_legacy_tokens(&new_path));
+        assert!(!new_path.exists());
+        assert!(!new_path.parent().unwrap().exists());
+
+        // 旧目录里有令牌：复制过来，旧文件原样保留
+        let old_path = old_dir.join("tokens.json");
+        let mut old = TokenStore::load(Some(old_path.clone()));
+        old.put("a1b2c3d4e5f6", dev(&"a".repeat(32))).unwrap();
+        let old_bytes = std::fs::read(&old_path).unwrap();
+        assert!(migrate_legacy_tokens(&new_path));
+        assert_eq!(std::fs::read(&new_path).unwrap(), old_bytes);
+        assert_eq!(std::fs::read(&old_path).unwrap(), old_bytes);
+        assert!(!new_path.with_extension("json.tmp").exists());
+        let s = TokenStore::load(Some(new_path.clone()));
+        assert_eq!(s.get("a1b2c3d4e5f6").unwrap().token, "a".repeat(32));
+
+        // 新文件已经在：不再覆盖（之后在新位置的改动不会被旧文件冲掉）
+        let mut s = TokenStore::load(Some(new_path.clone()));
+        s.remove("a1b2c3d4e5f6").unwrap();
+        assert!(!migrate_legacy_tokens(&new_path));
+        assert!(TokenStore::load(Some(new_path.clone())).all().is_empty());
+        assert_eq!(std::fs::read(&old_path).unwrap(), old_bytes);
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

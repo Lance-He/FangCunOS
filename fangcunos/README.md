@@ -1,7 +1,10 @@
 # FangCunOS
 
-给“小纸 Pico”（Read Pico，ESP32-S3 墨水屏阅读器）做的新系统。当前是里程碑 **M0**：
-基线工程、安全闸门和两个预研实验（ELF 加载到 PSRAM 运行；PSRAM 执行时墨水屏刷新是否欠载）。
+给“小纸 Pico”（Read Pico，ESP32-S3 墨水屏阅读器）做的新系统。中文名“方寸”，原名 PicoOS（2026-12-20 改名，
+改名后的第一版是 0.6.0；名字由来和跟着改的名字见 [`docs/README.md`](../docs/README.md) 的“改名说明”）。
+
+本文最初写于里程碑 **M0**（基线工程、安全闸门和两个预研实验：ELF 加载到 PSRAM 运行；PSRAM 执行时墨水屏刷新是否欠载）。
+环境、同步官方驱动、红线扫描、编译和烧录的做法沿用至今；M1 以后各里程碑做了什么，见 `docs/03_design/` 下的实施规格和验收记录。
 
 - 设计依据：[`docs/03_design/FangCunOS_技术方案.md`](../docs/03_design/FangCunOS_技术方案.md)
 - M0 唯一实现依据：[`docs/03_design/M0_实施规格.md`](../docs/03_design/M0_实施规格.md)
@@ -25,21 +28,41 @@
 
 ```
 fangcunos/
-├── CMakeLists.txt          工程入口（MINIMAL_BUILD，vendor 目录作为额外组件目录）
-├── sdkconfig.defaults      真机配置：以官方为底，去掉网络，加 ELF loader
+├── CMakeLists.txt          工程入口（MINIMAL_BUILD，vendor 目录作为额外组件目录）；PROJECT_VER 是固件版本号
+├── sdkconfig.defaults      真机配置：以官方为底
 ├── sdkconfig.ci            仅验证能否编过（80 MHz 默认时序）
-├── partitions_16M.csv      与官方逐字节相同（烧录只写应用分区，见下文）
+├── partitions_16M.csv      分区表：官方的 4 行原样在前，M4 起在末尾追加 otadata / ota_0 / ota_1 / coredump
 ├── components/
 │   ├── vendor/             10 个官方组件 + VENDOR.lock（校验锁），禁止手工编辑
-│   └── fc_guard/          安全闸门（--wrap 拦截 + 策略 + 自检）
-├── main/                   M0 最小固件；main/m0/ 是一次性代码，M1 起替换
+│   ├── fc_guard/           安全闸门（--wrap 拦截 + 策略 + 自检）
+│   ├── fc_hal/             驱动抽象层（只有它和 fc_guard 能碰官方驱动）
+│   ├── fc_core/            内核原语（线程、互斥、消息队列、定时器、日志）
+│   ├── fc_ui/              画布、字体、文字
+│   ├── fc_services/        系统服务（应用加载、设置、网络、电源、声音、OTA 等）
+│   ├── fc_api/             给应用的接口：头文件、api_symbols.csv、生成的符号表
+│   ├── fc_link/            联机服务（FCLink 的设备端）
+│   └── fc_test/            主机测试框架
+├── apps_builtin/desktop/   内置桌面
+├── main/                   开机装配；main/m1/ 是 M1 测试固件（CONFIG_FANGCUN_BOOT_M1_TESTS 打开时才编）
+├── assets/fonts/           界面字体（由 tools/gen_ui_font.py 生成，不手工编辑）
+├── sdk/                    应用 SDK：工程模板、打包和安装工具、示例应用（见 sdk/README.md）
 ├── spikes/hello_app/       预研①被加载的 ELF 程序（独立 IDF 工程）
+├── backups/                烧录时自动留下的应用分区备份
 └── tools/
     ├── idf.ps1             调用 ESP-IDF v6.1 的封装（固定版本，不受机器上其它 IDF 影响）
     ├── flash_app.ps1       烧录：只写应用分区，先核对分区表并备份
+    ├── version_guard.py    烧录前检查版本号比上一次大；flash_history.csv 是烧录记录
+    ├── migrate_partitions.ps1  M4 的一次性分区表迁移（见 M4 设计第 3 节）
     ├── serial_log.py       抓串口日志（只读）
     ├── vendor_sync.py      同步 / 校验官方驱动
-    └── check_redlines.py   红线扫描
+    ├── check_redlines.py   红线扫描
+    ├── run_host_tests.py   主机单元测试
+    ├── gen_api_symbols.py  由 api_symbols.csv 生成符号表
+    ├── gen_ui_font.py      生成界面字体
+    ├── build_apps.ps1      编译并打包示例和测试应用
+    ├── copy_apps.ps1       把打包好的应用拷到 TF 卡（不格式化）
+    ├── prepare_card.ps1    准备 TF 卡（默认卷标 FANGCUN）
+    └── sound_preview.py    生成提示音试听页
 ```
 
 ## 环境
@@ -123,6 +146,17 @@ powershell -ExecutionPolicy Bypass -File tools\idf.ps1 -B build_ci -D SDKCONFIG=
 ```
 
 编译前后各跑一次 `python tools\check_redlines.py`。
+
+---
+
+## 从 PicoOS 升级到 FangCunOS
+
+- **第一次只能用 USB 烧录**（下面的 `flash_app.ps1`）。PicoOS 0.5.0 及以前的 Wi-Fi 升级只接受工程名 `picoos`，而现在的工程名是 `fangcunos`，产物是 `build\fangcunos.bin`。烧上 0.6.0 以后，后续版本可以照常用 FCLink 做 Wi-Fi 升级。
+- **设置不会丢。** 新固件开机时做一次迁移：把 NVS 里 `picoos_cfg`、`picoos_net`、`picoos_apps`、`picoos_link` 四个命名空间的内容抄到 `fangcun_cfg`、`fangcun_net`、`fangcun_apps`、`fangcun_link`。只读旧的、写新的，不擦除。
+- **TF 卡目录改名。** 挂载卡时，如果卡上只有 `/PicoOS` 没有 `/FangCun`，就把它改名为 `/FangCun`；应用数据目录 `data/com.picoos.*` 改名为 `data/com.fangcun.*`。不格式化，不删除。
+- **旧应用要重新编译。** 应用接口从 0.4 升到 1.0，接口名从 `pos_` 变成 `fc_`。卡上 PicoOS 时期装的应用会被判为版本不兼容，不能启动；用新 SDK 重新编译后再装（见 `sdk/README.md`）。
+- **电脑端换成 FCLink。** 旧的 PicoLink 发现不了新固件。
+- **环境变量改名。** `PICOOS_IDF_PATH`、`PICOOS_IDF_TOOLS_PATH`、`PICOOS_PYTHON_DIR`、`PICOOS_HOST_CC` 改成 `FANGCUN_` 开头，设过的要跟着改。
 
 ---
 

@@ -153,7 +153,8 @@ FILES = [("manifest.json", b'{"id": "com.fangcun.hello"}'), ("app.elf", b"\x7fEL
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        os.environ["FANGCUN_SDK_HOME"] = self.tmp.name
+        os.environ["FANGCUN_SDK_HOME"] = str(Path(self.tmp.name) / "new")
+        os.environ["FANGCUN_SDK_LEGACY_HOME"] = str(Path(self.tmp.name) / "old")   # never the real %APPDATA%
         self.dev = FakeDevice()
         self.out: list[str] = []
         self.answers = [CODE]
@@ -161,6 +162,7 @@ class Base(unittest.TestCase):
     def tearDown(self):
         self.dev.close()
         os.environ.pop("FANGCUN_SDK_HOME", None)
+        os.environ.pop("FANGCUN_SDK_LEGACY_HOME", None)
         self.tmp.cleanup()
 
     def log(self, s):
@@ -211,6 +213,60 @@ class Pairing(Base):
         with self.assertRaises(pi.InstallError):
             self.paired()
         self.assertFalse(pi.token_file().exists())
+
+
+class LegacyTokens(Base):
+    """Tokens saved before the rename (the picoos-sdk folder) are carried over once."""
+
+    def old_file(self) -> Path:
+        return pi.legacy_token_file()
+
+    def write_old(self, text: str) -> None:
+        self.old_file().parent.mkdir(parents=True, exist_ok=True)
+        self.old_file().write_text(text, encoding="utf-8")
+
+    def test_paths_are_separate_and_overridable(self):
+        self.assertEqual(pi.token_file(), Path(self.tmp.name) / "new" / "token.json")
+        self.assertEqual(self.old_file(), Path(self.tmp.name) / "old" / "token.json")
+        os.environ.pop("FANGCUN_SDK_HOME")
+        os.environ.pop("FANGCUN_SDK_LEGACY_HOME")
+        self.assertEqual(pi.token_file().parent.name, "fangcun-sdk")
+        self.assertEqual(pi.legacy_token_file().parent.name, "picoos-sdk")
+        self.assertEqual(pi.token_file().parent.parent, pi.legacy_token_file().parent.parent)
+
+    def test_copies_once_and_keeps_the_old_file(self):
+        old = json.dumps({"84c7bb5f71a4": {"token": TOKEN, "host": "1.2.3.4", "port": 7880, "name": "Pico-71A4"}})
+        self.write_old(old)
+        self.assertFalse(pi.token_file().exists())
+        self.assertEqual(pi.load_tokens()["84c7bb5f71a4"]["token"], TOKEN)
+        self.assertEqual(pi.token_file().read_text(encoding="utf-8"), old)
+        self.assertEqual(self.old_file().read_text(encoding="utf-8"), old)      # left in place
+        self.assertFalse(pi.migrate_legacy_tokens())                           # second call does nothing
+
+    def test_existing_new_file_is_never_overwritten(self):
+        pi.save_token("aaaaaaaaaaaa", "f" * 32, "127.0.0.1", 7880, "Pico-AAAA")
+        self.write_old(json.dumps({"bbbbbbbbbbbb": {"token": TOKEN}}))
+        self.assertFalse(pi.migrate_legacy_tokens())
+        self.assertEqual(list(pi.load_tokens()), ["aaaaaaaaaaaa"])
+
+    def test_nothing_to_copy(self):
+        self.assertFalse(pi.migrate_legacy_tokens())
+        self.assertEqual(pi.load_tokens(), {})
+        self.assertFalse(pi.token_file().exists())
+
+    def test_broken_old_file_is_ignored(self):
+        for text in ("not json", "[1, 2]"):
+            self.write_old(text)
+            self.assertFalse(pi.migrate_legacy_tokens())
+            self.assertFalse(pi.token_file().exists())
+            self.assertEqual(pi.load_tokens(), {})
+
+    def test_paired_device_from_before_the_rename_needs_no_new_pairing(self):
+        self.write_old(json.dumps({"84c7bb5f71a4": {"token": TOKEN, "host": "127.0.0.1", "port": self.dev.port,
+                                                    "name": "Pico-71A4"}}))
+        d = self.paired()
+        self.assertEqual(d.token, TOKEN)
+        self.assertNotIn("POST pair/request", self.dev.calls)
 
 
 class Install(Base):

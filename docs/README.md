@@ -2,6 +2,36 @@
 
 > 目录规整日期：2026-12-14。本目录只放文档；官方源码仓库在工作区根目录原样留档，不在此处。
 
+## 改名说明（2026-12-20）
+
+- **新名字：** 自研系统 PicoOS 改名 **FangCunOS**（中文名“方寸”）；电脑端管理软件 PicoLink 改名 **FCLink**。
+- **名字由来：** 《西游记》里菩提祖师传道的地方叫灵台方寸山。“灵台”和“方寸”都指本心，所以“方寸”既是一处修行的地方，也是心；用它来说这台方寸大小的设备，以及从这里连接外物。
+- **跟着改的名字：**
+
+  | 原来 | 现在 |
+  | :--- | :--- |
+  | 工程目录 `picoos/`、`picolink/` | `fangcunos/`、`fclink/` |
+  | 固件工程名和产物 `picoos`、`picoos.bin` | `fangcunos`、`fangcunos.bin` |
+  | 代码前缀 `pos_` / `POS_` / `Pos` | `fc_` / `FC_` / `Fc` |
+  | 应用 ID `com.picoos.*` | `com.fangcun.*` |
+  | TF 卡目录 `/PicoOS` | `/FangCun` |
+  | NVS 命名空间 `picoos_cfg` / `picoos_net` / `picoos_apps` / `picoos_link` | `fangcun_cfg` / `fangcun_net` / `fangcun_apps` / `fangcun_link` |
+  | 环境变量 `PICOOS_*`、编译开关 `CONFIG_PICOOS_*` | `FANGCUN_*`、`CONFIG_FANGCUN_*` |
+  | 发现探测串 `PICOLINK?`、帧头 `PLF1`、内容类型 `application/x-picolink-frame` | `FCLINK?`、`FCF1`、`application/x-fclink-frame` |
+  | 电脑端配置目录 `%APPDATA%\com.picoos.picolink`、SDK 的 `%APPDATA%\picoos-sdk` | `%APPDATA%\com.fangcun.fclink`、`%APPDATA%\fangcun-sdk` |
+  | TF 卡默认卷标 `PICO` | `FANGCUN` |
+
+- **没改的名字：** 硬件层一律不改，包括“小纸 Pico”“Read Pico”、`read_pico_*`、设备名 `Pico-XXXX`、`firmware/`、`dot_open_platform/`、`components/vendor/` 里的全部内容，以及 FCLink 里画设备外形的 `PicoBody`、`pico_shape.ts`。
+- **版本：** 改名后的第一版是 FangCunOS 0.6.0、FCLink 0.4.0，版本号接着往上走，不归零。PicoOS 0.5.0 及以前、PicoLink 0.3.0 及以前，指的是改名前的同一套软件。
+- **改名带来的变化：**
+  - 应用接口版本从 0.4 升到 1.0。接口名全部从 `pos_` 变成 `fc_`，旧应用要用新 SDK 重新编译；没重编的旧应用会被判为版本不兼容，不能启动。
+  - 设备端的 Wi-Fi 升级和 FCLink 都只接受工程名是 `fangcunos` 的固件，旧版只接受 `picoos`。所以从 PicoOS 升到 FangCunOS 的第一次只能用 USB 烧录。
+  - 新固件开机时做一次迁移：把四个旧 NVS 命名空间里的内容抄到新命名空间（只读旧的、写新的，不擦除）；把 TF 卡上的 `/PicoOS` 改名为 `/FangCun`，应用数据目录 `data/com.picoos.*` 改名为 `data/com.fangcun.*`。
+  - FCLink 第一次启动时，把旧配置目录里的 `tokens.json` 复制到新目录，不用重新配对。
+  - 旧 PicoLink 找不到新固件，新 FCLink 也找不到旧固件（探测串不同）。协议版本号 `proto` 仍是 1。
+  - 界面：状态栏显示 FangCunOS，开机和关机画面的大标题是“方寸”。
+- **以前的文档：** `03_design/` 里各里程碑的实施规格和验收记录写于改名之前，名字已经统一替换成新名字。读到其中的固件文件名、日志、版本号时，要知道当时的实际名字是旧名。
+
 ## 目录结构
 
 | 目录 | 内容 | 性质 |

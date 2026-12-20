@@ -237,7 +237,7 @@ def generate(src: Path, out_dir: Path) -> int:
     print(f"scanned {len(files)} source files, {len(ui_chars)} distinct UI characters")
     missing = missing_in(src, regular)
     if missing:
-        print(f"note: source font lacks {len(missing)} requested characters: {missing!r}")
+        print(f"note: source font lacks {len(missing)} requested characters: {missing!a}")
 
     sizes = {}
     for style, wght, text, limit, fname in (

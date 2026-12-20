@@ -184,7 +184,7 @@ FC_TEST(printable_copy) {
 FC_TEST(stage_belongs_to_one_computer) {
     FcLinkStages t;
     memset(&t, 0, sizeof(t));
-    const char* dir = "com.fangcun.sketch.with.a.long.id.0123456789012345678901234567890";  // 64
+    const char* dir = "com.fangcun.sketch.with.a.long.id.012345678901234567890123456789";  // 64
     FC_REQUIRE(strlen(dir) == 64);
     const int a = fc_link_stage_put_begin(&t, dir, 0, 0);
     FC_REQUIRE(a >= 0);

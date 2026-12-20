@@ -154,7 +154,7 @@ bool fc_port_thread_create(const FcPortThreadConfig* config, FcPortThreadEntry e
 
     const BaseType_t core = config->core < 0 ? tskNO_AFFINITY : (BaseType_t)config->core;
     // ESP-IDF FreeRTOS takes the stack depth in bytes and copies the name.
-    BaseType_t ok = xTaskCreatePinnedToCore(task_main, config->name != NULL ? config->name : "pos",
+    BaseType_t ok = xTaskCreatePinnedToCore(task_main, config->name != NULL ? config->name : "fc",
                                             config->stack_size, start,
                                             k_priority_map[config->priority], NULL, core);
     if (ok != pdPASS) {

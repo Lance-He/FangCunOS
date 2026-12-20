@@ -25,7 +25,7 @@ param(
     [switch]$Wipe,
     [switch]$CopyOnly,
     [switch]$AllowNonEmpty,
-    [string]$Label = 'PICO',
+    [string]$Label = 'FANGCUN',
     [string]$Elf = ''
 )
 

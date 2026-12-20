@@ -27,7 +27,7 @@ extern "C" {
 
 typedef struct {
     int failures;          // failed expectations in the current case
-    char first[160];       // text of the first failure in the current case
+    char first[256];       // text of the first failure in the current case
 } FcTestCtx;
 
 typedef struct {

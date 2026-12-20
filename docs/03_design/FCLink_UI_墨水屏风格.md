@@ -1,5 +1,7 @@
 # FCLink 界面重做：像素墨水屏风格
 
+> 改名说明：本文写于 2026-12-20 改名之前。文中的 FangCunOS、FCLink、`fc_`、`fangcunos.bin`、`/FangCun`、`com.fangcun.*`，当时的实际名字分别是 PicoOS、PicoLink、`pos_`、`picoos.bin`、`/PicoOS`、`com.picoos.*`；日志、文件名、版本号都是按当时的名字产生的。见 [docs/README.md](../README.md) 的“改名说明”。
+
 状态：规格已定，待编码（2026-12-20）。§7 异形窗口是同日追加的，和前面冲突的地方以 §7 为准。用户原话：“优化下桌面 APP，不要用这种原生的窗口，改用像素墨水屏风格，重做整个 UI 界面。”
 
 ## 1. 范围
@@ -170,7 +172,7 @@
 - **验收方核对：**
   - 截图符合 §7 的外形和布局；“点击穿透”的截图证明透明区域的点击能落到后面的窗口；
   - `cargo test` 53 通过，`npm run build` 通过；`fclink.exe` 5.9 MB。
-- **清理测试残留：** 截图里出现了一台“Pico-E5F6（192.168.31.201）”，那是 S3 早期用模拟设备测试时，留在用户电脑上 `%APPDATA%\com.fangcun.fclink\tokens.json` 里的配对记录。验收方已删掉这一条，备份在 `fangcunos/build/probe/tokens_before_cleanup.json`；真机 Pico-71A4 的配对保留。
+- **清理测试残留：** 截图里出现了一台“Pico-E5F6（192.168.31.201）”，那是 S3 早期用模拟设备测试时，留在用户电脑上 `%APPDATA%\com.fangcun.fclink\tokens.json` 里的配对记录（当时这个目录叫 `%APPDATA%\com.picoos.picolink`）。验收方已删掉这一条，备份在 `fangcunos/build/probe/tokens_before_cleanup.json`；真机 Pico-71A4 的配对保留。
 - **待用户确认：** 已连接后的四个页面、镜像、锁屏和断线遮罩、配对的 6 格输入框，这些在真实数据下的效果。
 - **已知不足：**
   - 12 px 像素字在 1× 下仍有少量抗锯齿灰边，调色板内像素占 97.4%；

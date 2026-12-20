@@ -310,7 +310,7 @@ static void center_box(FcCanvas* c, int y, int size, FcFontStyle style, uint8_t 
 
 static void draw_shutdown_head(FcCanvas* c) {
     fc_canvas_clear(c, FC_GRAY_WHITE);
-    center_box(c, FC_SD_TITLE_Y, FC_SD_TITLE_SIZE, FcFontBold, FC_GRAY_BLACK, "FangCunOS");
+    center_box(c, FC_SD_TITLE_Y, FC_SD_TITLE_SIZE, FcFontBold, FC_GRAY_BLACK, "方寸");
     fc_canvas_fill_rect(c, (FC_SVC_SCREEN_W - FC_SD_RULE_W) / 2, FC_SD_RULE_Y, FC_SD_RULE_W, FC_SD_RULE_H,
                          FC_GRAY_BLACK);
 }

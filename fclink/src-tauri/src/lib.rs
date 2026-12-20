@@ -768,6 +768,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let cfg = app.path().app_config_dir().ok().map(|d| d.join("tokens.json"));
+            // 改名前（PicoLink）配好的设备：新位置没有令牌文件时，从旧配置目录复制一份过来
+            if let Some(p) = &cfg {
+                store::migrate_legacy_tokens(p);
+            }
             let state = AppState {
                 http: client::http_client(),
                 store: Mutex::new(TokenStore::load(cfg)),

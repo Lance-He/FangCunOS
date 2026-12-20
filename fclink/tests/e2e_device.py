@@ -427,7 +427,7 @@ def step_apps(dev, info):
     if any(a["dir"] == TEST_APP for a in apps):
         report("跳过", f"安装测试 APP：卡上已经有 {TEST_APP}，为了不覆盖，不动它")
         return
-    for bad in ["Com.fangcunos.x", ".hidden", "com..x", "ab"]:
+    for bad in ["Com.fangcun.x", ".hidden", "com..x", "ab"]:
         expect(f"目录名 {bad} → 400", dev.req("PUT", f"apps/{bad}/stage/x", raw=b"1"), 400, "bad_request")
     expect("什么都没暂存就提交 → 404", dev.req("POST", f"apps/{TEST_APP}/commit"), 404, "not_found")
     expect("路径段 .. → 400", dev.req("PUT", f"apps/{TEST_APP}/stage/../x", raw=b"1"), 400, "bad_request")
@@ -439,7 +439,7 @@ def step_apps(dev, info):
 
     # manifest 不合法（id 和目录名不一致）→ 422；万一设备装上了，下面清掉
     bad = {"manifest": 1, "id": "com.fangcun.fclink-other", "name": {"zh": "错的", "en": "Bad"}, "version": "1.0.0",
-           "target": "read_pico", "api": "0.3", "entry": "app.elf"}
+           "target": "read_pico", "api": "1.0", "entry": "app.elf"}
     expect("暂存 id 不一致的 manifest", dev.req("PUT", f"apps/{TEST_APP}/stage/manifest.json",
                                            raw=json.dumps(bad).encode()), 200)
     r = expect("manifest 不合法 → 422", dev.req("POST", f"apps/{TEST_APP}/commit", timeout=60), 422, "invalid")

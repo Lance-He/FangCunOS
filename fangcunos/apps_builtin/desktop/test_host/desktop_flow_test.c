@@ -113,7 +113,7 @@ FC_TEST(boot_one_full_then_fast_bar) {
     boot_screen_begin();
     FC_REQUIRE(fake.update_count == 1);
     FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFull);
-    FC_EXPECT(fake_drew("FangCunOS"));
+    FC_EXPECT(fake_drew("方寸"));
     FC_EXPECT(fake_drew("小纸 Pico"));
     FC_EXPECT(fake_drew("FangCunOS 0.2"));
     FcCanvas* c = fc_gui_desktop_canvas();

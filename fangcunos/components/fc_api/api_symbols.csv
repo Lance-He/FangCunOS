@@ -1,5 +1,5 @@
 # FangCunOS app API symbol whitelist (docs/03_design/M2_实施规格.md §6.6).
-# api_version,0.4
+# api_version,1.0
 #
 # One symbol per line:  +,<name an app links against>[,<system function it maps to>]
 # The firmware resolves an app's undefined symbols against this list only;

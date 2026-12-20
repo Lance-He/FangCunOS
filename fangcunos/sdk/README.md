@@ -1,6 +1,8 @@
-# FangCunOS 应用 SDK（接口版本 0.4）
+# FangCunOS 应用 SDK（接口版本 1.0）
 
-FangCunOS 应用是一个原生 ELF（`app.elf`），放在 TF 卡 `FangCunOS/apps/<id>/` 下，由系统从卡上加载到 PSRAM 运行。本目录提供头文件、工程模板、示例和打包工具。
+FangCunOS 应用是一个原生 ELF（`app.elf`），放在 TF 卡 `FangCun/apps/<id>/` 下，由系统从卡上加载到 PSRAM 运行。本目录提供头文件、工程模板、示例和打包工具。
+
+> FangCunOS 原名 PicoOS（2026-12-20 改名）。接口 1.0 的内容和 PicoOS 时期的接口 0.4 相同，只是名字全部从 `pos_` / `POS_` / `Pos` 换成了 `fc_` / `FC_` / `Fc`（头文件 `pos_api.h` → `fc_api.h`，工具 `pos_pack.py` → `fc_pack.py` 等），应用 ID 的习惯前缀从 `com.picoos.` 换成 `com.fangcun.`。**为 PicoOS 编译的应用在 FangCunOS 上不能运行，要把源码里的名字换掉，用本 SDK 重新编译、重新安装。** 下文里“0.2 起”“0.3 起”“0.4 起”说的是这个接口在 PicoOS 时期哪一版加入的，1.0 全都包含。
 
 ## 目录
 
@@ -48,7 +50,7 @@ FangCunOS 应用是一个原生 ELF（`app.elf`），放在 TF 卡 `FangCunOS/ap
 - **多层的应用**收到 `FcEventBack` 先回上一层，只有在最外层才退出。系统不替应用判断“是不是在最外层”。
 - 中键是用户唯一一定能用的退出方法，应用拦不住。左键交给应用：不处理 `FcEventBack` 的应用（例如接口 0.1 的旧应用）按左键什么都不会发生，用户仍然可以按中键回桌面。
 - 只有一层的应用（`examples/hello`、`examples/sketch`）收到 `FcEventBack` 就直接退出。
-- 接口 0.4 的系统能运行 0.1 到 0.4 的应用（主版本相同、小版本不高于系统）；更高版本的应用在菜单里显示“需要升级系统”。用了文件接口的应用（0.4）在 0.3 的系统上因为缺符号而加载失败。
+- 版本规则：系统只运行主版本相同、小版本不高于系统的应用。所以接口 1.0 的系统（FangCunOS 0.6.0 起）只运行接口 1.x 的应用；PicoOS 时期的 0.1 到 0.4 应用主版本不同，会被判为版本不兼容，不能启动；更高版本的应用在菜单里显示“需要升级系统”。
 
 ## 对话框（接口 0.3 起）
 
@@ -79,7 +81,7 @@ if (fc_app_exit_requested()) return 0;
 ## 声音（接口 0.3 起）
 
 ```c
-typedef struct { uint16_t freq_hz; uint16_t ms; } FcNote;   // freq_hz = 0 是休止
+typedef struct { uint16_t freq_hz; uint16_t ms; } FcNote;    // freq_hz = 0 是休止
 int  fc_app_beep(uint32_t freq_hz, uint32_t ms);
 int  fc_app_play(const FcNote* notes, int count);
 void fc_app_sound_stop(void);
@@ -96,7 +98,7 @@ void fc_app_sound_stop(void);
 - 音与音之间想要断开，就自己插一个短休止（例如 `{0, 20}`），否则同音高的两个音会连成一个。
 
 ```c
-fc_app_beep(1760, 40);                       // 短促的“嘀”
+fc_app_beep(1760, 40);                        // 短促的“嘀”
 static const FcNote k_tune[] = {
     {523, 180}, {0, 20}, {659, 180}, {0, 20}, {784, 380},   // C5 E5 G5
 };
@@ -253,7 +255,7 @@ python sdk/tools/fc_install.py --app sdk/examples/hello
 
 1. 找到 `<应用>/build/*.app.elf`（或用 `--elf` 指定），用 `fc_check_syms.py` 检查接口，再用 `fc_pack.py` 打包；
 2. 在局域网里找设备（UDP 7881 广播）。只有一台时直接用；有多台时列出来，用 `--device-id` 选；广播被路由器挡住时用 `--host <设备上显示的 IP>`；
-3. **第一次用要配对**：设备屏幕上出现 6 位配对码，在终端里输入。令牌存在 `%APPDATA%\fangcun-sdk\token.json`（其他系统是 `~/.config/fangcun-sdk/token.json`），以后不用再配对；工具不打印令牌。配对前设备要解锁并停在桌面；
+3. **第一次用要配对**：设备屏幕上出现 6 位配对码，在终端里输入。令牌存在 `%APPDATA%\fangcun-sdk\token.json`（其他系统是 `~/.config/fangcun-sdk/token.json`），以后不用再配对；改名前存在 `picoos-sdk` 目录里的令牌，第一次运行时会复制过来；工具不打印令牌。配对前设备要解锁并停在桌面；
 4. 设备正在运行这个应用时先停止，然后上传、提交（设备检查 manifest）；
 5. 启动它。不想启动加 `--no-launch`。
 
@@ -287,4 +289,4 @@ python sdk/tools/gen_sdk.py
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\copy_apps.ps1 -DriveLetter G
 ```
 
-不带 `-Write` 只检查（盘必须是可移动盘、FAT32），列出将要拷贝的内容；确认后加 `-Write` 才拷贝，只替换 `FangCunOS\apps\<id>\` 这几个目录。脚本不格式化、不删除其他文件。
+不带 `-Write` 只检查（盘必须是可移动盘、FAT32），列出将要拷贝的内容；确认后加 `-Write` 才拷贝，只替换 `FangCun\apps\<id>\` 这几个目录。脚本不格式化、不删除其他文件。

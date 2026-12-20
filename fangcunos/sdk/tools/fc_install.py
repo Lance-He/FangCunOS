@@ -56,20 +56,51 @@ class NoDevice(InstallError):
 # ---------------------------------------------------------------- token store
 
 
+def _config_base(name: str) -> Path:
+    if os.name == "nt" and os.environ.get("APPDATA"):
+        return Path(os.environ["APPDATA"]) / name
+    return Path.home() / ".config" / name
+
+
 def token_file() -> Path:
     """%APPDATA%\\fangcun-sdk\\token.json on Windows, ~/.config/fangcun-sdk/token.json elsewhere.
     FANGCUN_SDK_HOME overrides the directory (tests)."""
     override = os.environ.get("FANGCUN_SDK_HOME")
-    if override:
-        base = Path(override)
-    elif os.name == "nt" and os.environ.get("APPDATA"):
-        base = Path(os.environ["APPDATA"]) / "fangcun-sdk"
-    else:
-        base = Path.home() / ".config" / "fangcun-sdk"
+    base = Path(override) if override else _config_base("fangcun-sdk")
     return base / "token.json"
 
 
+def legacy_token_file() -> Path:
+    """Where the SDK kept its tokens while the system was still called PicoOS (before 0.6.0).
+    FANGCUN_SDK_LEGACY_HOME overrides the directory (tests)."""
+    override = os.environ.get("FANGCUN_SDK_LEGACY_HOME")
+    base = Path(override) if override else _config_base("picoos-sdk")
+    return base / "token.json"
+
+
+def migrate_legacy_tokens() -> bool:
+    """One-time carry-over after the rename: when there is no token file yet and the old one
+    exists, copy it. The old file is left in place. Returns True if a file was copied."""
+    new, old = token_file(), legacy_token_file()
+    if new.exists() or not old.is_file():
+        return False
+    try:
+        data = old.read_bytes()
+        if not isinstance(json.loads(data.decode("utf-8")), dict):
+            return False
+        new.parent.mkdir(parents=True, exist_ok=True)
+        tmp = new.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, new)
+        if os.name != "nt":
+            os.chmod(new, 0o600)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def load_tokens() -> dict:
+    migrate_legacy_tokens()
     try:
         data = json.loads(token_file().read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}

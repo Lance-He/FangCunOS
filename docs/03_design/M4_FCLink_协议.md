@@ -2,6 +2,8 @@
 
 本文是契约：设备端的 `fc_link` 和电脑端的 FCLink 都照这份文档实现。要改，先改这份文档。
 
+> 改名说明（2026-12-20）：FCLink 原名 PicoLink。改名时协议里三个带名字的值跟着变了：发现探测串 `PICOLINK?` → `FCLINK?`（9 字节变 7 字节），屏幕帧的内容类型 `application/x-picolink-frame` → `application/x-fclink-frame`，帧头魔数 `PLF1` → `FCF1`；`/hello` 里的 `"os"` 从 `"PicoOS"` 变成 `"FangCunOS"`，OTA 校验的工程名从 `picoos` 变成 `fangcunos`。其余不变，`proto` 仍是 1。所以 PicoLink 0.3.0 及以前发现不了 FangCunOS 设备，FCLink 也发现不了 PicoOS 0.5.0 及以前的设备。
+
 ## 1. 传输
 
 - **发现：** UDP 7881。
@@ -41,7 +43,7 @@
 
 ## 2. 发现（UDP 7881）
 
-- 电脑每 2 秒向 `255.255.255.255:7881` 广播一次，内容是 9 字节的 ASCII `FCLINK?`。
+- 电脑每 2 秒向 `255.255.255.255:7881` 广播一次，内容是 7 字节的 ASCII `FCLINK?`。
 - 设备收到后，单播回给发送方的 IP 和端口，内容是 `/hello` 的 JSON（不含 `ok` 字段）。
 - 其他内容的报文一律忽略。
 - 设备每秒最多回复 5 次。
@@ -286,7 +288,7 @@
    - 用户按“取消”回 403 `declined`；超时回 410 `expired`。
 2. **`PUT /api/v1/ota/<ota_id>`**
    - 请求体是完整的镜像，`Content-Length` 必须等于 `size`。
-   - 设备边收边写。写完后依次校验：SHA-256、镜像本身、`project_name == "fangcunos"`。
+   - 设备边收边写。写完后依次校验：SHA-256、镜像本身、`project_name == "fangcunos"`（PicoOS 0.5.0 及以前要求的是 `"picoos"`，所以从 PicoOS 升到 FangCunOS 不能走 OTA，第一次要用 USB 烧录）。
    - 通过回 `{"ok": true}`；校验失败回 422，这次升级随之作废。
    - 中途断开，这次升级也作废。
 3. **`POST /api/v1/ota/<ota_id>/apply`**

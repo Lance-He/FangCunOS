@@ -1,7 +1,10 @@
 /*
  * fc_api: everything an app loaded from the TF card can call (M2 spec §7).
  *
- * Contract header, written by the acceptance side. API version 0.4.
+ * Contract header, written by the acceptance side. API version 1.0.
+ *
+ * 1.0 (FangCunOS 0.6.0): the same functions as 0.4, renamed from pos_* to fc_*.
+ * Apps built against 0.x link against the old names and are refused as too old.
  *
  * An app is an ELF file whose entry is
  *
@@ -40,8 +43,8 @@
 extern "C" {
 #endif
 
-#define FC_API_VERSION_MAJOR 0
-#define FC_API_VERSION_MINOR 4
+#define FC_API_VERSION_MAJOR 1
+#define FC_API_VERSION_MINOR 0
 
 /* ---- Events ---- */
 

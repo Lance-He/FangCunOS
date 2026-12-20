@@ -1,4 +1,4 @@
-# fc_api: the app API (fc_api.h, version 0.4) and its symbol whitelist
+# fc_api: the app API (fc_api.h, version 1.0) and its symbol whitelist
 # (docs/03_design/M2_实施规格.md §6.6; dialog and sound: M3_实施规格.md §3, §6;
 # files: M5_实施规格.md §3).
 #
