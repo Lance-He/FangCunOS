@@ -1,6 +1,7 @@
 /*
  * Host tests: request bodies (pair, input, OTA) and the OTA / staging sessions.
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "fc_link_req.h"
@@ -168,6 +169,32 @@ FC_TEST(stage_expiry) {
     FC_EXPECT(!fc_link_stage_take_expired(&t, 2000 + FC_LINK_STAGE_IDLE_MS, dir));
 }
 
+// 0.6.2: an uninstall claims a slot only as a guard; releasing it must free the
+// slot (it used to be held for 10 min, so 4 uninstalls blocked every install).
+FC_TEST(stage_release_after_uninstall) {
+    FcLinkStages t;
+    memset(&t, 0, sizeof(t));
+    for (int round = 0; round < FC_LINK_STAGE_SLOTS + 2; round++) {
+        const int s = fc_link_stage_claim(&t, "gone", 1);
+        FC_EXPECT(s >= 0);
+        fc_link_stage_release(&t, s, 100);
+    }
+    for (int k = 0; k < FC_LINK_STAGE_SLOTS; k++) {
+        char dir[8];
+        snprintf(dir, sizeof(dir), "d%d", k);
+        FC_EXPECT(fc_link_stage_put_begin(&t, dir, 1, 200) >= 0);  // every slot still free
+    }
+    // A session with staged files survives an uninstall of the same dir.
+    memset(&t, 0, sizeof(t));
+    const int a = fc_link_stage_put_begin(&t, "sketch", 1, 0);
+    fc_link_stage_put_end(&t, a, 10);
+    const int c = fc_link_stage_claim(&t, "sketch", 1);
+    FC_EXPECT_EQ_INT(c, a);
+    fc_link_stage_release(&t, c, 20);
+    FC_EXPECT(t.s[a].used && !t.s[a].committing);
+    FC_EXPECT_EQ_INT(fc_link_stage_put_begin(&t, "sketch", 2, 30), -1);  // still owned by computer 1
+}
+
 FC_TEST(printable_copy) {
     char out[8];
     FC_EXPECT_EQ_INT(fc_link_printable(out, sizeof(out), "abc", 32), 3);
@@ -207,7 +234,7 @@ FC_TEST(stage_belongs_to_one_computer) {
 static const FcTestCase k_cases[] = {
     FC_CASE(pair_request_body), FC_CASE(pair_confirm_body), FC_CASE(input_body),
     FC_CASE(ota_begin_body),    FC_CASE(body_size_limit),   FC_CASE(ota_session_rules),
-    FC_CASE(stage_sessions),    FC_CASE(stage_expiry),      FC_CASE(printable_copy),
+    FC_CASE(stage_sessions),    FC_CASE(stage_expiry),      FC_CASE(stage_release_after_uninstall),      FC_CASE(printable_copy),
     FC_CASE(stage_belongs_to_one_computer),
 };
 const FcTestSuite fc_link_suite_req = FC_SUITE("req", k_cases);

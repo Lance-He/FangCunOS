@@ -10,7 +10,7 @@
   py -3.10 tools/test_all.py --only fclink      只跑名字里含 fclink 的项目
 
 本脚本从不烧录、不擦除、不格式化、不写 PMU；烧录由 fangcunos/tools/flash_app.ps1 单独做，且要先得到用户确认。
-真机项目只做协议端到端（fclink/tests/e2e_device.py，可撤销的操作）和只读查询。
+真机项目做协议端到端（fclink/tests/e2e_device.py，可撤销的操作）和只读查询；加 --apps 再跑应用全流程（tools/device_apps_test.py）。
 
 报告写到 .rename_work/test_report.txt（也打印到终端）。退出码：0 全部通过；1 有失败；2 不能开始。
 """
@@ -39,6 +39,12 @@ MAX_IMAGE = 3 * 1024 * 1024
 
 RESULTS: list[tuple[str, str, str]] = []   # (状态, 名字, 说明)
 LOG: list[str] = []
+
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
 
 def out(line: str = "") -> None:
@@ -188,14 +194,15 @@ def t_versions() -> None:
             last = max((r[2] for r in rows), key=lambda v: tuple(int(x) for x in re.findall(r"\d+", v)))
     vt = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))
     check(f"FangCunOS 版本 {ver} 大于上一次烧录的 {last}", vt(ver) > vt(last))
-    check("FangCunOS 版本是 0.6.0（改名这一版）", ver == "0.6.0", ver)
+    check(f"FangCunOS 版本 {ver} 不低于改名版 0.6.0", vt(ver) >= (0, 6, 0), ver)
     conf = json.loads(text_of(LINK / "src-tauri" / "tauri.conf.json"))
     cargo = re.search(r'^version\s*=\s*"([^"]+)"', text_of(LINK / "src-tauri" / "Cargo.toml"), re.M)
     pkg = json.loads(text_of(LINK / "package.json"))
     lock = json.loads(text_of(LINK / "package-lock.json"))
     vs = {"tauri.conf.json": conf.get("version"), "Cargo.toml": cargo.group(1) if cargo else None,
           "package.json": pkg.get("version"), "package-lock.json": lock.get("version")}
-    check(f"FCLink 版本四处一致且为 0.4.0：{vs}", set(vs.values()) == {"0.4.0"}, str(vs))
+    lv = next(iter(vs.values()))
+    check(f"FCLink 版本四处一致且不低于改名版 0.4.0：{vs}", len(set(vs.values())) == 1 and lv and vt(lv) >= (0, 4, 0), str(vs))
     check("FCLink 产品名、窗口标题、标识", conf.get("productName") == "FCLink" and conf.get("identifier") == "com.fangcun.fclink"
           and all(w.get("title") == "FCLink" for w in conf.get("app", {}).get("windows", [])),
           f"{conf.get('productName')} / {conf.get('identifier')}")
@@ -367,6 +374,19 @@ def t_build() -> None:
 
 # ------------------------------------------------------------------ 9 真机
 
+def _broadcast_targets() -> list:
+    """Windows 多网卡时 255.255.255.255 可能走错网卡；再对每块网卡的 /24 子网各广播一次。"""
+    out_ = ["255.255.255.255"]
+    try:
+        ips = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        ips = set()
+    for ip in sorted(ips):
+        if not ip.startswith(("127.", "169.254.")):
+            out_.append(ip.rsplit(".", 1)[0] + ".255")
+    return out_
+
+
 def discover(probe: bytes, seconds: float = 4.0) -> dict:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -376,10 +396,11 @@ def discover(probe: bytes, seconds: float = 4.0) -> dict:
     while time.time() - t0 < seconds:
         if time.time() - last > 1.0:
             last = time.time()
-            try:
-                s.sendto(probe, ("255.255.255.255", 7881))
-            except OSError:
-                pass
+            for dst in _broadcast_targets():
+                try:
+                    s.sendto(probe, (dst, 7881))
+                except OSError:
+                    pass
         try:
             data, addr = s.recvfrom(2048)
             h = json.loads(data.decode("utf-8"))
@@ -390,12 +411,17 @@ def discover(probe: bytes, seconds: float = 4.0) -> dict:
     return found
 
 
-def t_device(host: str | None, port: str | None) -> None:
+def t_device(host: str | None, port: str | None, apps: bool = False) -> None:
     out("\n[9] 真机")
     sys.path.insert(0, str(LINK / "tests"))
     import e2e_device as e2e   # noqa: E402  只借用它的 HTTP 客户端
 
-    ver = re.search(r'set\(PROJECT_VER\s+"([^"]+)"\)', text_of(FC / "CMakeLists.txt")).group(1)
+    src_ver = re.search(r'set\(PROJECT_VER\s+"([^"]+)"\)', text_of(FC / "CMakeLists.txt")).group(1)
+    # 设备上应当是最近一次烧录的版本（flash_history.csv 最后一行），不一定等于源码版本
+    rows = [r.split(",") for r in text_of(FC / "tools" / "flash_history.csv").splitlines()[1:] if r.strip()]
+    ver = rows[-1][2] if rows else src_ver
+    if ver != src_ver:
+        record("注意", f"源码已是 {src_ver}，设备上应是最近烧录的 {ver}（新版本还没烧）")
     found = discover(b"FCLINK?")
     old = discover(b"PICOLINK?", 3.0)
     check("旧探测串 PICOLINK? 没有设备回应（新固件只认 FCLINK?）", not old, str({k: v[1].get("os") for k, v in old.items()}))
@@ -444,6 +470,12 @@ def t_device(host: str | None, port: str | None) -> None:
     m = re.search(r"结果：(\d+) 通过，(\d+) 失败", txt)
     check(f"FCLink 协议端到端 e2e_device.py（{m.group(0) if m else '无汇总'}）", code == 0, tail(txt, 12))
 
+    if apps:
+        # 应用全流程：安装、启动停止、缺接口、未响应保护、崩溃停用、卸载（设备会重启 3 次）
+        code, txt = run([PY, str(ROOT / "tools" / "device_apps_test.py"), "--host", host], ROOT, 1200)
+        m = re.search(r"结果：(\d+) 通过，(\d+) 失败", txt)
+        check(f"应用全流程 device_apps_test.py（{m.group(0) if m else '无汇总'}）", code == 0, tail(txt, 12))
+
     if port:
         log = ROOT / ".rename_work" / "boot_log.txt"
         code, txt = run([PY, str(FC / "tools" / "serial_log.py"), "--port", port, "--seconds", "40", "--out", str(log),
@@ -470,6 +502,7 @@ def main() -> int:
     ap.add_argument("--device", action="store_true", help="加真机项目")
     ap.add_argument("--host", help="设备 IP（不写就广播发现）")
     ap.add_argument("--port", help="串口（例如 COM6）；给了才抓开机日志，会让设备重启一次")
+    ap.add_argument("--apps", action="store_true", help="真机项目里加应用全流程（会装测试应用、让设备重启 3 次）")
     ap.add_argument("--only", help="只跑名字里含这段文字的项目")
     a = ap.parse_args()
     if not (FC.is_dir() and LINK.is_dir()):
@@ -488,7 +521,7 @@ def main() -> int:
             record("失败", f"{name} 执行出错", f"{type(e).__name__}: {e}")
     if a.device and (not a.only or "device" in a.only):
         try:
-            t_device(a.host, a.port)
+            t_device(a.host, a.port, a.apps)
         except Exception as e:
             record("失败", "真机项目执行出错", f"{type(e).__name__}: {e}")
     n = {s: sum(1 for r in RESULTS if r[0] == s) for s in ("通过", "失败", "跳过", "注意")}

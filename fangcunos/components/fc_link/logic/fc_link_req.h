@@ -87,6 +87,7 @@ typedef struct {
     uint32_t last_ms;
     uint8_t writers;   ///< PUTs in progress
     bool committing;
+    bool staged;       ///< a PUT has used this session (not just a claim)
 } FcLinkStageSlot;
 
 typedef struct {
@@ -107,6 +108,10 @@ int fc_link_stage_claim(FcLinkStages* t, const char* dir, int owner);
 void fc_link_stage_unclaim(FcLinkStages* t, int slot, uint32_t now_ms);
 /// Drop the session of `slot`.
 void fc_link_stage_drop(FcLinkStages* t, int slot);
+/// End a claim that only guarded something else (uninstall): a session made by
+/// the claim itself is dropped; one that has staged files is kept, as unclaim.
+/// (0.6.2: uninstall used unclaim, so every uninstall held a slot for 10 min.)
+void fc_link_stage_release(FcLinkStages* t, int slot, uint32_t now_ms);
 /// A session idle for 10 min (no writer, not committing); its dir copied to
 /// `dir` (65 bytes) and the slot dropped. False when there is none.
 bool fc_link_stage_take_expired(FcLinkStages* t, uint32_t now_ms, char dir[65]);

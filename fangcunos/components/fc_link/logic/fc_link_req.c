@@ -191,6 +191,7 @@ int fc_link_stage_put_begin(FcLinkStages* t, const char* dir, int owner, uint32_
         t->s[i].owner = owner;
     }
     t->s[i].writers++;
+    t->s[i].staged = true;
     t->s[i].last_ms = now;
     return i;
 }
@@ -229,6 +230,15 @@ void fc_link_stage_unclaim(FcLinkStages* t, int slot, uint32_t now) {
 void fc_link_stage_drop(FcLinkStages* t, int slot) {
     if (slot < 0 || slot >= FC_LINK_STAGE_SLOTS) return;
     memset(&t->s[slot], 0, sizeof(t->s[slot]));
+}
+
+void fc_link_stage_release(FcLinkStages* t, int slot, uint32_t now) {
+    if (slot < 0 || slot >= FC_LINK_STAGE_SLOTS || !t->s[slot].used) return;
+    if (t->s[slot].staged) {
+        fc_link_stage_unclaim(t, slot, now);
+    } else {
+        fc_link_stage_drop(t, slot);
+    }
 }
 
 bool fc_link_stage_take_expired(FcLinkStages* t, uint32_t now, char dir[65]) {

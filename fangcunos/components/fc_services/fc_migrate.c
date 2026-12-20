@@ -140,6 +140,7 @@ static const FcMigrateNvsOps k_nvs_ops = {
 };
 
 void fc_migrate_nvs(void) {
+    ESP_LOGI(TAG, "M2: migrate nvs: begin");   // 0.6.1: boot diagnostics (serial only)
     NvsRun r = { 0 };
     if (nvs_open(FC_MIGRATE_MARK_NS, NVS_READWRITE, &r.marks) != ESP_OK) r.marks = 0;  // still migrates, no mark
     size_t n = 0;
@@ -157,6 +158,7 @@ void fc_migrate_nvs(void) {
                  res.copied, res.kept, res.failed, res.marked ? 1 : 0);
     }
     if (r.marks != 0) nvs_close(r.marks);
+    ESP_LOGI(TAG, "M2: migrate nvs: end");
 }
 
 /* ---- TF card ---- */
@@ -282,6 +284,7 @@ static void rename_data_dirs(MigCard* m) {
 
 void fc_migrate_card(void) {
     if (!fc_status_card_mounted()) return;
+    ESP_LOGI(TAG, "M2: migrate card: begin");   // 0.6.1: boot diagnostics (serial only)
     bool old_is_dir = false;
     const bool have_old = path_exists(FC_MIGRATE_CARD_OLD_ROOT, &old_is_dir) && old_is_dir;
     MigCard* m = fc_svc_psram_alloc(sizeof(MigCard));
@@ -307,5 +310,7 @@ void fc_migrate_card(void) {
     if (touched) {
         fc_evlog("migrate card: moved=%d kept=%d failed=%d skipped=%d", m->moved, m->kept, m->failed, m->skipped);
     }
+    ESP_LOGI(TAG, "M2: migrate card: end moved=%d kept=%d failed=%d skipped=%d", m->moved, m->kept, m->failed,
+             m->skipped);
     fc_svc_psram_free(m);
 }

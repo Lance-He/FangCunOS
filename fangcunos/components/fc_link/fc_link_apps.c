@@ -389,7 +389,7 @@ esp_err_t link_apps_delete(httpd_req_t* r, const char* dir, int owner) {
         const esp_err_t de = fc_link_app_remove_data(dir);
         if (de != ESP_OK) {
             link_lock();
-            fc_link_stage_unclaim(&g_link->stages, slot, link_now_ms());
+            fc_link_stage_release(&g_link->stages, slot, link_now_ms());
             link_unlock();
             if (de == ESP_ERR_INVALID_STATE) return link_send_error(r, FcLinkErrBusy, "这个应用正在运行");
             return link_send_error(r, FcLinkErrInternal, "无法删除应用数据");
@@ -401,7 +401,7 @@ esp_err_t link_apps_delete(httpd_req_t* r, const char* dir, int owner) {
               rename(final_dir, trash) == 0;
     if (ok && !rm_rf(trash)) ESP_LOGW(TAG, "link: %s left in .trash", dir);
     link_lock();
-    fc_link_stage_unclaim(&g_link->stages, slot, link_now_ms());
+    fc_link_stage_release(&g_link->stages, slot, link_now_ms());
     link_unlock();
     if (!ok) return link_send_error(r, FcLinkErrInternal, "删除失败");
     (void)fc_apps_rescan();
