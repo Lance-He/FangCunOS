@@ -15,6 +15,7 @@ idf_component_register(
         "fc_hal_buzzer.c"
         "fc_hal_led.c"
         "fc_hal_rtc.c"
+        "fc_hal_diag.c"
         "logic/fc_hal_keymap.c"
         "logic/fc_hal_refresh.c"
     INCLUDE_DIRS "include"

@@ -19,6 +19,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "nvs.h"
+#include "fc_hal_diag.h"
 #include "fc_hal_board.h"
 #include "fc_hal_power.h"
 #include "fc_hal_storage.h"
@@ -189,7 +190,9 @@ static FcHalWake sleep_light(void) {
     const bool pickup = fc_hal_board_info()->imu_ready && fc_setting_get(FcSettingPickupWake) != 0;
     const uint32_t mark = fc_svc_millis();
     FcHalWake wake = FcHalWakeNone;
+    fc_hal_crumb("lsleep>");  // 0.6.3 breadcrumbs (fc_hal_diag.h)
     const esp_err_t err = fc_hal_power_sleep_timed(FcHalSleepLight, pickup, fc_auto_off_timeout_ms(&s_off), &wake);
+    fc_hal_crumb("lsleep<");
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "M2: light sleep failed: %s", esp_err_to_name(err));
         return FcHalWakeNone;
@@ -233,9 +236,11 @@ void fc_power_lock(const char* why) {
     // M3.4: only a lock the user asked for makes a sound (not the idle auto-lock).
     if (strcmp(why, "key") == 0) fc_sound_cue_wait(FcSoundLock, 400);
     fc_evlog("lock reason=%s pc=%d", why, fc_power_hold_active(FcPowerHoldLink) ? 1 : 0);
+    fc_hal_crumb("lock>");
     // M4: only the lock page; Wi-Fi, FCLink and the app keep running until the sleep.
     draw_lock_page(fc_gui_canvas(FcGuiSystem), "按电源键解锁");
     (void)fc_gui_show_page(FcGuiSystem);
+    fc_hal_crumb("lock<");
     fc_auto_off_start(&s_off, fc_setting_get(FcSettingAutoOffMin));
 }
 
@@ -244,6 +249,7 @@ void fc_power_unlock(const char* why) {
     fc_hal_power_drain_events();
     s_ignore_until_ms = fc_svc_millis() + KEY_IGNORE_MS;
     fc_evlog("unlock source=%s", why);
+    fc_hal_crumb("unlock>");
     fc_sound_cue(FcSoundUnlock);  // M3.4
     (void)fc_gui_show_page(back_owner(s_lock_prev));
     s_locked = false;
@@ -256,15 +262,19 @@ void fc_power_lock_header_refresh(void) {
     if (!s_locked || fc_gui_owner() != FcGuiSystem) return;
     FcCanvas* c = fc_gui_canvas(FcGuiSystem);
     if (c == NULL) return;
+    fc_hal_crumb("lock hdr>");
     draw_lock_header(c);
     const FcRect area = LOCK_HEADER_AREA;
     (void)fc_gui_update(FcGuiSystem, FcRefreshPage, &area);
+    fc_hal_crumb("lock hdr<");
 }
 
 bool fc_power_sleep(const char* why) {
     if (!s_locked) return false;
     const FcPowerMode mode = fc_power_tier_mode(fc_setting_get(FcSettingSleepTier));
+    fc_hal_crumb("sleep net>");
     fc_net_stop(2000);  // M4: only the sleep turns Wi-Fi off (remembers if it was connected)
+    fc_hal_crumb("sleep net<");
 
     if (mode != FcPowerModeLight) {
         const esp_err_t err = sleep_host_off(why, mode);

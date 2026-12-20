@@ -77,6 +77,8 @@ idf_component_register(
         lwip
         # M4 FCLink: OTA writes (app_update / esp_partition above), SHA-256 of the image (PSA)
         mbedtls
+        # 0.6.3: core dump summary of the previous crash into events.log
+        espcoredump
     ${font_embed}
 )
 

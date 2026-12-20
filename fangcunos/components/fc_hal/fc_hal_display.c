@@ -34,6 +34,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "fc_hal_board.h"
+#include "fc_hal_diag.h"
 #include "fc_hal_internal.h"
 #include "fc_hal_refresh.h"
 #include "read_pico_board.h"
@@ -66,21 +67,28 @@ static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 
 /* ---- Locks ---- */
 
+// 0.6.3: breadcrumbs (fc_hal_diag.h) mark each panel step, so the boot after a
+// watchdog reset can tell whether the freeze was inside a refresh.
 static void lock_panel(void) {
+    fc_hal_crumb("disp lock>");
     xSemaphoreTakeRecursive(fc_hal_display_lock_handle(), portMAX_DELAY);
     fc_hal_board_lock();
+    fc_hal_crumb("disp locked");
 }
 
 static void unlock_panel(void) {
     fc_hal_board_unlock();
     xSemaphoreGiveRecursive(fc_hal_display_lock_handle());
+    fc_hal_crumb("disp idle");
 }
 
 /* ---- Rails (caller holds both locks) ---- */
 
 static void rails_up(void) {
     const bool was_on = read_pico_rails_on();
+    fc_hal_crumb("rails up>");
     epd_poweron();
+    fc_hal_crumb("rails up<");
     if (!was_on && read_pico_rails_on()) {
         s_stats.rails_on++;
         ESP_LOGI(TAG, "display: rails on (count=%lu)", (unsigned long)s_stats.rails_on);
@@ -89,7 +97,9 @@ static void rails_up(void) {
 
 static void rails_down(const char* why) {
     const bool was_on = read_pico_rails_on();
+    fc_hal_crumb("rails down>");
     epd_poweroff();
+    fc_hal_crumb("rails down<");
     fc_hal_rails_disarm(&s_rails_timer);
     if (was_on) {
         s_stats.rails_off++;
@@ -181,6 +191,7 @@ static enum EpdDrawError update_display_area_with(const EpdWaveform* waveform, e
 // differentials have a clean reference. Other error bits are left to the caller.
 static void guard_draw_result(enum EpdDrawError result) {
     if (!(result & EPD_DRAW_EMPTY_LINE_QUEUE)) return;
+    fc_hal_crumb("disp underrun>");
     s_stats.underruns++;
     s_pclk_mhz = DISPLAY_PCLK_SAFE_MHZ;
     read_pico_epd_set_pclk(DISPLAY_PCLK_SAFE_MHZ);
@@ -375,6 +386,7 @@ esp_err_t fc_hal_display_clear(void) {
     const int64_t t0 = now_ms();
     // Official wipe sequence (enter_lock_and_sleep / app_main).
     rails_up();
+    fc_hal_crumb("disp clear>");
     epd_clear();
     epd_hl_set_all_white(s_hl);
     fc_hal_refresh_reset(&s_counter);
@@ -388,6 +400,7 @@ esp_err_t fc_hal_display_present_from_white(void) {
     if (!fc_hal_display_allowed() || s_hl == NULL) return ESP_ERR_INVALID_STATE;
     lock_panel();
     const int64_t t0 = now_ms();
+    fc_hal_crumb("disp white>");
     const enum EpdDrawError result = update_display_from_white();
     guard_draw_result(result);
     const esp_err_t err = draw_result_to_err(result);
@@ -412,6 +425,7 @@ esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode) {
     lock_panel();
     const int64_t t0 = now_ms();
     enum EpdDrawError result;
+    fc_hal_crumb(mode == FcHalRefreshFast ? "disp du>" : mode == FcHalRefreshPage ? "disp gl16>" : "disp gc16>");
     switch (mode) {
         case FcHalRefreshFast:
             result = area == NULL ? update_display_mode(MODE_DU)

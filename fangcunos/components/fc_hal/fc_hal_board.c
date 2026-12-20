@@ -13,6 +13,7 @@
  * the panel driver's RAM setting. Nothing is written to the PMU or the PMIC.
  */
 #include "fc_hal_board.h"
+#include "fc_hal_diag.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -136,6 +137,7 @@ static void take_census(void) {
 esp_err_t fc_hal_board_init(void) {
     if (s_hw_up) return ESP_ERR_INVALID_STATE;
     memset(&s_info, 0, sizeof(s_info));
+    fc_hal_crumb("boot");  // 0.6.3: takes the previous boot's record first (fc_hal_diag.h)
 
     // 1. Official bring-up: panel, TF probe, accelerometer, PMU, touch.
     ESP_LOGI(TAG, "board: read_pico_init");

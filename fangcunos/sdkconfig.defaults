@@ -80,3 +80,14 @@ CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=6
 # CONFIG_ESP_WIFI_AMPDU_RX_ENABLED is not set
 # CONFIG_ESP_WIFI_IRAM_OPT is not set
 # CONFIG_ESP_WIFI_RX_IRAM_OPT is not set
+
+# FangCunOS 0.6.3: core dump to the flash partition "coredump" (0xF20000, 64 KB) on a
+# panic / interrupt watchdog; the next boot writes its summary into events.log and
+# erases it (fc_services.c, log_previous_crash). Logs off: they cost ~5 KB internal RAM.
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=32
+# CONFIG_ESP_COREDUMP_LOGS is not set
+# Every build up to 0.6.2 ran with 4 here: the generated sdkconfig kept the value from before
+# SPIRAM_TRY_ALLOCATE_WIFI_LWIP, whose Kconfig default is 0 (unbounded). Pinned so a
+# regenerated sdkconfig does not change the TCP receive behaviour.
+CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS=4

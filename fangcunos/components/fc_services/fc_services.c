@@ -2,8 +2,10 @@
  * fc_services: start-up, status, notices and the desktop's event queue
  * (M2 spec §6, fc_services.h).
  */
+#include <stdio.h>
 #include <string.h>
 
+#include "esp_core_dump.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -12,6 +14,7 @@
 #include "freertos/task.h"
 #include "fc_evq.h"
 #include "fc_hal_board.h"
+#include "fc_hal_diag.h"
 #include "fc_hal_rtc.h"
 #include "fc_hal_storage.h"
 #include "fc_mutex.h"
@@ -255,9 +258,46 @@ esp_err_t fc_services_start_storage(void) {
     return fc_apps_init();
 }
 
+// 0.6.3 diagnostics: after an abnormal reset, what the previous boot was doing
+// (breadcrumbs and task-watchdog record, fc_hal_diag.h) and the core dump summary
+// (flash partition "coredump"), into events.log so they can be read over Wi-Fi.
+static void log_previous_crash(void) {
+    const esp_reset_reason_t rr = esp_reset_reason();
+    const bool abnormal = rr == ESP_RST_PANIC || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT ||
+                          rr == ESP_RST_WDT || rr == ESP_RST_BROWNOUT;
+    FcHalCrumbs c;
+    fc_hal_crumbs_previous(&c);
+    if (c.valid && (abnormal || c.twdt_hits > 0)) {
+        fc_evlog("crumb last=%s at=%u twdt=%u twdt_at=%u core0=%s core1=%s", c.where[0] ? c.where : "-",
+                 (unsigned)c.where_ms, (unsigned)c.twdt_hits, (unsigned)c.twdt_ms,
+                 c.twdt_task[0][0] ? c.twdt_task[0] : "-", c.twdt_task[1][0] ? c.twdt_task[1] : "-");
+    } else if (abnormal) {
+        fc_evlog("crumb none");
+    }
+    if (esp_core_dump_image_check() != ESP_OK) return;  // no dump (or a damaged one)
+    static esp_core_dump_summary_t sum;
+    if (esp_core_dump_get_summary(&sum) == ESP_OK) {
+        fc_evlog("coredump task=%.16s pc=0x%08lx cause=%lu vaddr=0x%08lx depth=%lu%s elf=%.8s", sum.exc_task,
+                 (unsigned long)sum.exc_pc, (unsigned long)sum.ex_info.exc_cause, (unsigned long)sum.ex_info.exc_vaddr,
+                 (unsigned long)sum.exc_bt_info.depth, sum.exc_bt_info.corrupted ? " corrupted" : "",
+                 (const char*)sum.app_elf_sha256);
+        char bt[190];
+        size_t n = 0;
+        bt[0] = '\0';
+        for (uint32_t i = 0; i < sum.exc_bt_info.depth && i < 16 && n + 12 < sizeof(bt); i++) {
+            n += (size_t)snprintf(bt + n, sizeof(bt) - n, "%s%08lx", i ? " " : "", (unsigned long)sum.exc_bt_info.bt[i]);
+        }
+        fc_evlog("coredump bt %s", bt);
+    } else {
+        fc_evlog("coredump present, no summary");
+    }
+    (void)esp_core_dump_image_erase();  // logged once; the next crash writes a fresh one
+}
+
 esp_err_t fc_services_start_runtime(void) {
     fc_evlog_init();
     fc_evlog("boot reset_reason=%d", (int)esp_reset_reason());
+    log_previous_crash();
     fc_link_sys_init();  // M4: prompts; before anything can post one
     fc_status_sync_clock();
     fc_net_init();       // nvs_flash_init (never erases)

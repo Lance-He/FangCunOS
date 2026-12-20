@@ -1006,7 +1006,8 @@ FC_HAL_M1_DECLS = [
     ("fc_hal_touch.h", "esp_err_t fc_hal_touch_wake(void)"),
 ]
 # M2: display blit. M3 spec §4.1: timed light sleep for auto power-off.
-FC_HAL_M2_ADDED = {"fc_hal_display_blit", "fc_hal_power_sleep_timed"}
+# 0.6.3: breadcrumbs kept in RTC memory across abnormal resets (fc_hal_diag.h; no flash write).
+FC_HAL_M2_ADDED = {"fc_hal_display_blit", "fc_hal_power_sleep_timed", "fc_hal_crumb", "fc_hal_crumbs_previous"}
 
 _PROTO_RE = re.compile(r"(?:^|[;}\n])\s*((?:[A-Za-z_]\w*[\s*]+)+?(fc_hal_\w+)\s*\(([^;{}]*)\))\s*;")
 
