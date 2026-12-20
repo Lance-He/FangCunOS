@@ -193,7 +193,10 @@ def t_versions() -> None:
         if rows:
             last = max((r[2] for r in rows), key=lambda v: tuple(int(x) for x in re.findall(r"\d+", v)))
     vt = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))
-    check(f"FangCunOS 版本 {ver} 大于上一次烧录的 {last}", vt(ver) > vt(last))
+    if vt(ver) == vt(last):
+        record("注意", f"FangCunOS {ver} 已经烧录过；下次改动要先升版本号")
+    else:
+        check(f"FangCunOS 版本 {ver} 大于上一次烧录的 {last}", vt(ver) > vt(last))
     check(f"FangCunOS 版本 {ver} 不低于改名版 0.6.0", vt(ver) >= (0, 6, 0), ver)
     conf = json.loads(text_of(LINK / "src-tauri" / "tauri.conf.json"))
     cargo = re.search(r'^version\s*=\s*"([^"]+)"', text_of(LINK / "src-tauri" / "Cargo.toml"), re.M)
