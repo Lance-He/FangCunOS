@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """真机应用全流程测试（FangCunOS 0.6 / FCLink 协议 v1）。
 
-    py -3.10 tools/device_apps_test.py --host 192.168.31.39 [--keep-test-apps]
+    py -3.10 tools/device_apps_test.py --host <设备 IP> [--keep-test-apps]
 
 做什么（只走 FCLink 协议，和 FCLink / SDK 用的是同一套接口）：
   1. 用 SDK 的 fc_install.py 把 5 个应用装上去（hello、sketch、缺接口、崩溃、不退出）；

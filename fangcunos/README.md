@@ -1,16 +1,14 @@
 # FangCunOS
 
 给“小纸 Pico”（Read Pico，ESP32-S3 墨水屏阅读器）做的新系统。中文名“方寸”，原名 PicoOS（2026-12-20 改名，
-改名后的第一版是 0.6.0；名字由来和跟着改的名字见 [`docs/README.md`](../docs/README.md) 的“改名说明”）。
+改名后的第一版是 0.6.0；代码前缀从 `pos_` 换成了 `fc_`）。项目总览见仓库根目录的 [README](../README.md)。
 
 本文最初写于里程碑 **M0**（基线工程、安全闸门和两个预研实验：ELF 加载到 PSRAM 运行；PSRAM 执行时墨水屏刷新是否欠载）。
-环境、同步官方驱动、红线扫描、编译和烧录的做法沿用至今；M1 以后各里程碑做了什么，见 `docs/03_design/` 下的实施规格和验收记录。
+环境、同步官方驱动、红线扫描、编译和烧录的做法沿用至今；M1 以后各里程碑的设计文档没有公开。
 
-- 设计依据：[`docs/03_design/FangCunOS_技术方案.md`](../docs/03_design/FangCunOS_技术方案.md)
-- M0 唯一实现依据：[`docs/03_design/M0_实施规格.md`](../docs/03_design/M0_实施规格.md)
 - 底层驱动只用官方驱动，逐字节拷贝自 `../firmware`（官方固件仓库，只作留档），不做任何修改。
 
-> ## ⚠ 动手之前先读规格第 2 节“不可违反的规则”
+> ## ⚠ 动手之前先读下面的规则
 >
 > 屏幕电源参数（面板 VCOM）出厂时逐机标定并写在 PMU 里，**任何改写都会永久损坏硬件**，且无法恢复。
 > 本工程用三道手段防止误改：
@@ -52,7 +50,7 @@ fangcunos/
     ├── idf.ps1             调用 ESP-IDF v6.1 的封装（固定版本，不受机器上其它 IDF 影响）
     ├── flash_app.ps1       烧录：只写应用分区，先核对分区表并备份
     ├── version_guard.py    烧录前检查版本号比上一次大；flash_history.csv 是烧录记录
-    ├── migrate_partitions.ps1  M4 的一次性分区表迁移（见 M4 设计第 3 节）
+    ├── migrate_partitions.ps1  M4 的一次性分区表迁移（每台设备一次）
     ├── serial_log.py       抓串口日志（只读）
     ├── vendor_sync.py      同步 / 校验官方驱动
     ├── check_redlines.py   红线扫描
@@ -110,7 +108,7 @@ python tools\check_redlines.py
 5. `fc_guard` 与官方源码的一致性，全部从 C 源码解析：板级默认 VCOM、IO 扩展器方向配置值、
    PMU 命令白名单、`--wrap` 符号表、每个 wrapper 的签名与官方头文件原型。
 6. `sdkconfig.defaults` 保留 PSRAM 温度调优关闭；没有开启安全启动和 Flash 加密。
-7. `partitions_16M.csv` 与官方逐字节相同。
+7. `partitions_16M.csv` 是官方的 4 行加上 M4 追加的 4 行；`tools/partitions_16M_old.bin` 正好是官方的原表。
 8. 不存在 `vcom_setup.*`（出厂标定页）和 `main/factory/`。
 
 想对一份拷贝做检查（例如验证脚本本身），用 `--root <目录>` 和 `--firmware <目录>`。
@@ -171,8 +169,8 @@ powershell -ExecutionPolicy Bypass -File tools\idf.ps1 -B build_ci -D SDKCONFIG=
 > - **只用 `tools\flash_app.ps1`**。它只把 `build\fangcunos.bin` 写到应用分区 `0x10000`。
 > - **不写 `0x0`**、**不擦除**（不用 `erase-flash`）、**不改分区表**、**不烧 bootloader**。
 > - **不要用 `idf.py flash`**：它会连同 bootloader（`0x0`）和分区表（`0x8000`）一起写。
-> - FangCunOS 与官方固件的分区表逐字节相同，所以两者都只需要写应用分区就能互相切换；
->   NVS 等数据分区不动，官方固件保存的设置在刷回后仍在。
+> - 新设备第一次装要先用 `tools\migrate_partitions.ps1` 迁移一次分区表（只在官方表末尾的空闲区追加 4 个分区，前 4 项不变），
+>   之后官方固件和 FangCunOS 都只需要写应用分区就能互相切换；NVS 等数据分区不动，官方固件保存的设置在刷回后仍在。
 > - 屏幕 VCOM 存在 PMU（独立的 CW32 芯片）里，不在 ESP32 的 Flash 上，烧录本身不会碰到它；
 >   能碰到它的只有运行起来的固件，这正是 `fc_guard` 要防的。
 
@@ -191,7 +189,7 @@ powershell -ExecutionPolicy Bypass -File tools\flash_app.ps1 -Write
 带 `-Write` 时脚本按顺序做五件事，任何一步失败就停下，不会继续写：
 
 1. 找到设备（USB `VID 303A / PID 1001`）并握手（只读）。也可以用 `-Port COM6` 指定端口。
-2. 读出设备上的分区表，必须与本工程的逐字节相同，否则拒绝写入。
+2. 读出设备上的分区表，必须与本工程的逐字节相同（也就是已经迁移过），否则拒绝写入。
 3. 把设备当前的应用分区（4 MB）备份到 `backups\app_<时间>.bin`。
 4. 把 `build\fangcunos.bin` 写到 `0x10000` 并校验。
 5. 抓开机串口日志到 `build\boot_log.txt`，直到出现 `M1: done`（用 `-Until` 可以换成别的标记）。

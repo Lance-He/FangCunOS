@@ -82,7 +82,7 @@ class FakeDevice:
                 dev.calls.append(f"{method} {path}")
                 if method == "GET" and path == "hello":
                     return self._send(200, {"ok": True, "proto": 1, "os": dev.os, "os_version": dev.os_version,
-                                            "build": "1234abcd", "device_id": "84c7bb5f71a4", "name": "Pico-71A4",
+                                            "build": "1234abcd", "device_id": "a0b1c2d31a2b", "name": "Pico-1A2B",
                                             "model": "RDP-G01-W", "port": dev.port, "paired": self._authed()})
                 if method == "POST" and path == "pair/request":
                     dev.pair_hosts.append(json.loads(body)["host"])
@@ -190,8 +190,8 @@ class Pairing(Base):
         d = self.paired()
         self.assertEqual(d.token, TOKEN)
         saved = json.loads(pi.token_file().read_text(encoding="utf-8"))
-        self.assertEqual(saved["84c7bb5f71a4"]["token"], TOKEN)
-        self.assertEqual(saved["84c7bb5f71a4"]["port"], self.dev.port)
+        self.assertEqual(saved["a0b1c2d31a2b"]["token"], TOKEN)
+        self.assertEqual(saved["a0b1c2d31a2b"]["port"], self.dev.port)
         self.assertTrue(pi.token_file().is_relative_to(self.tmp.name))
         self.assertNotIn(TOKEN, "\n".join(self.out))
         self.assertEqual(self.dev.calls.count("POST pair/confirm"), 2)  # "12345" never reached the device
@@ -205,7 +205,7 @@ class Pairing(Base):
         self.assertNotIn("POST pair/request", self.dev.calls)
 
     def test_invalid_saved_token_pairs_again(self):
-        pi.save_token("84c7bb5f71a4", "f" * 32, "127.0.0.1", self.dev.port, "Pico-71A4")
+        pi.save_token("a0b1c2d31a2b", "f" * 32, "127.0.0.1", self.dev.port, "Pico-1A2B")
         d = self.paired()
         self.assertEqual(d.token, TOKEN)
         self.assertIn("POST pair/request", self.dev.calls)
@@ -237,10 +237,10 @@ class LegacyTokens(Base):
         self.assertEqual(pi.token_file().parent.parent, pi.legacy_token_file().parent.parent)
 
     def test_copies_once_and_keeps_the_old_file(self):
-        old = json.dumps({"84c7bb5f71a4": {"token": TOKEN, "host": "1.2.3.4", "port": 7880, "name": "Pico-71A4"}})
+        old = json.dumps({"a0b1c2d31a2b": {"token": TOKEN, "host": "1.2.3.4", "port": 7880, "name": "Pico-1A2B"}})
         self.write_old(old)
         self.assertFalse(pi.token_file().exists())
-        self.assertEqual(pi.load_tokens()["84c7bb5f71a4"]["token"], TOKEN)
+        self.assertEqual(pi.load_tokens()["a0b1c2d31a2b"]["token"], TOKEN)
         self.assertEqual(pi.token_file().read_text(encoding="utf-8"), old)
         self.assertEqual(self.old_file().read_text(encoding="utf-8"), old)      # left in place
         self.assertFalse(pi.migrate_legacy_tokens())                           # second call does nothing
@@ -264,8 +264,8 @@ class LegacyTokens(Base):
             self.assertEqual(pi.load_tokens(), {})
 
     def test_paired_device_from_before_the_rename_needs_no_new_pairing(self):
-        self.write_old(json.dumps({"84c7bb5f71a4": {"token": TOKEN, "host": "127.0.0.1", "port": self.dev.port,
-                                                    "name": "Pico-71A4"}}))
+        self.write_old(json.dumps({"a0b1c2d31a2b": {"token": TOKEN, "host": "127.0.0.1", "port": self.dev.port,
+                                                    "name": "Pico-1A2B"}}))
         d = self.paired()
         self.assertEqual(d.token, TOKEN)
         self.assertNotIn("POST pair/request", self.dev.calls)

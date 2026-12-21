@@ -4,8 +4,7 @@ FangCunOS 设备的电脑端管理软件（M4 起，当前 0.4.0）。原名 Pic
 
 FCLink 只连真实设备，没有模拟设备，也没有演示或离线预览模式。
 
-- 协议契约：[`docs/03_design/M4_FCLink_协议.md`](../docs/03_design/M4_FCLink_协议.md)
-- 设计：[`docs/03_design/M4_FCLink_设计.md`](../docs/03_design/M4_FCLink_设计.md)
+- 界面截图见仓库根目录的 [README](../README.md#fclink)。
 
 技术栈：Tauri 2（Rust 后端）+ React + TypeScript + Vite。
 
@@ -101,7 +100,7 @@ fclink/
 
 ## 界面风格（像素墨水屏）
 
-设计规范：[`docs/03_design/FCLink_UI_墨水屏风格.md`](../docs/03_design/FCLink_UI_墨水屏风格.md)。要点：
+设计要点：
 
 - 只用 5 个灰阶（`theme.css` 里的 `--paper` `--paper-2` `--ink` `--ink-2` `--ink-3`），没有彩色、渐变、模糊、圆角。状态靠形状和文字（实心/空心方块、斜线、网点）。
 - 异形窗口（规格 §7）：左边是白色 Pico 机身的矢量实物图（屏幕区 342×608 = 684×1216 的 ½，下巴上三个凸起的胶囊键），右边是从机身里抽出来的纸片面板；其余透明，点击穿透到后面的程序。窗口固定 906×688 设计像素，不能最大化。

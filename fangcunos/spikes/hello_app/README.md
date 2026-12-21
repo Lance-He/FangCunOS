@@ -2,7 +2,7 @@
 
 A standalone ESP-IDF project that produces `build/hello.app.elf`, the ELF that the
 FangCunOS M0 firmware loads into PSRAM with `espressif/elf_loader` and runs
-(docs/03_design/M0_实施规格.md §7).
+(M0 spec §7, not published).
 
 ## What it does
 

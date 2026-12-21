@@ -13,3 +13,8 @@ node_modules/
 /fclink/dist/
 __pycache__/
 *.pyc
+
+# 不公开：设计文档、开发截图（含旧名和真实设备信息）
+/docs/
+/fclink/docs/
+/CLAUDE.md
