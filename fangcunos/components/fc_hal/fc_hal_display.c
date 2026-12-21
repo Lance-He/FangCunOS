@@ -15,8 +15,10 @@
  *   - the rail idle power-down is done by the hal_rails task instead of the
  *     official main loop's rails_idle_check();
  *   - each rail power-up / power-down is counted and logged;
- *   - only the entry points the HAL needs are kept (no waveform A/B, no bulk-I/O
- *     scan margin, no white-exit hold).
+ *   - only the entry points the HAL needs are kept (no waveform A/B, no white-exit
+ *     hold); the bulk-I/O scan margin came back in 0.6.4 (fc_hal_display_set_bulk_io,
+ *     turned on for PC connection mode);
+
  */
 #include "fc_hal_display.h"
 
@@ -62,6 +64,7 @@ static FcHalRailsTimer s_rails_timer;
 static TaskHandle_t s_rails_task;
 static int s_pclk_mhz = DISPLAY_PCLK_DEFAULT_MHZ;
 static FcHalDisplayStats s_stats;
+static volatile bool s_bulk_io;   // 0.6.4: official s_bulk_io (display.c)
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 
@@ -119,8 +122,8 @@ static void use_scan_for(const EpdWaveform* waveform, enum EpdDrawMode mode) {
     const bool fast = (mode & 0xF) == MODE_DU && waveform == &E0470_FOLLOW_WAVEFORM;
     read_pico_epd_use_scan(fast ? READ_PICO_EPD_SCAN_FAST : READ_PICO_EPD_SCAN_FULL);
     // High-level updates scan the full panel; two 63-slot queues start before line
-    // 127 is enqueued. (The official bulk-I/O margin of 127 is not used here.)
-    epd_lcd_set_prefill_lines(fast ? 64 : 32);
+    // 127 is enqueued. Bulk I/O uses the official 127-line margin (0.6.4).
+    epd_lcd_set_prefill_lines(s_bulk_io ? 127 : (fast ? 64 : 32));
 }
 
 // Every framebuffer present goes through here. GL16 must be full-pixel. After the
@@ -410,11 +413,19 @@ esp_err_t fc_hal_display_present_from_white(void) {
     return err;
 }
 
+void fc_hal_display_set_bulk_io(bool active) {
+    if (s_bulk_io == active) return;
+    s_bulk_io = active;
+    ESP_LOGI(TAG, "display: bulk I/O %s (scan prefill %s)", active ? "on" : "off", active ? "127" : "32/64");
+}
+
 esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode) {
     if (!fc_hal_display_allowed() || s_hl == NULL) return ESP_ERR_INVALID_STATE;
-    if (mode != FcHalRefreshFast && mode != FcHalRefreshPage && mode != FcHalRefreshFull) {
+    if (mode != FcHalRefreshFast && mode != FcHalRefreshPage && mode != FcHalRefreshFull &&
+        mode != FcHalRefreshFollow) {
         return ESP_ERR_INVALID_ARG;
     }
+    if (mode == FcHalRefreshFollow && area == NULL) return ESP_ERR_INVALID_ARG;
     EpdRect rect = { 0 };
     if (area != NULL) {
         int x = area->x, y = area->y, w = area->w, h = area->h;
@@ -425,7 +436,10 @@ esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode) {
     lock_panel();
     const int64_t t0 = now_ms();
     enum EpdDrawError result;
-    fc_hal_crumb(mode == FcHalRefreshFast ? "disp du>" : mode == FcHalRefreshPage ? "disp gl16>" : "disp gc16>");
+    fc_hal_crumb(mode == FcHalRefreshFast     ? "disp du>"
+                 : mode == FcHalRefreshPage   ? "disp gl16>"
+                 : mode == FcHalRefreshFollow ? "disp follow>"
+                                              : "disp gc16>");
     switch (mode) {
         case FcHalRefreshFast:
             result = area == NULL ? update_display_mode(MODE_DU)
@@ -435,6 +449,10 @@ esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode) {
             // An area keeps the rest of the panel untouched (desktop status changes).
             result = area == NULL ? update_display_mode(MODE_GL16)
                                   : update_display_area_with(&E0470_WAVEFORM, MODE_GL16, rect);
+            break;
+        case FcHalRefreshFollow:
+            // Official follow DU (app_book / app_axis use it for area updates).
+            result = update_display_area_with(&E0470_FOLLOW_WAVEFORM, MODE_DU, rect);
             break;
         case FcHalRefreshFull:
         default:

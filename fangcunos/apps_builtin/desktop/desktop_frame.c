@@ -126,7 +126,7 @@ void frame_feedback(DlRect r) {
             }
         }
     }
-    desktop_present(FcRefreshFast, &r);
+    desktop_present_feedback(&r);   // 0.6.4: follow refresh, about 50 ms
 }
 
 void frame_triangle(FcCanvas* c, DlRect r, bool up) {

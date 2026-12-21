@@ -272,6 +272,13 @@ esp_err_t fc_gui_desktop_update(FcRefresh mode, const FcRect* area) {
     return ESP_OK;
 }
 
+// 0.6.4: press feedback is recorded as an update with mode FAKE_REFRESH_FEEDBACK.
+esp_err_t fc_gui_desktop_feedback(const FcRect* area) {
+    return fc_gui_desktop_update((FcRefresh)FAKE_REFRESH_FEEDBACK, area);
+}
+
+uint32_t fc_app_millis(void) { return fake.millis; }
+
 bool fc_desktop_next_event(FcEvent* event, uint32_t timeout_ms) {
     (void)event; (void)timeout_ms;
     return false;

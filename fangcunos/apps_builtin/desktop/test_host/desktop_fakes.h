@@ -13,6 +13,9 @@
 #define FAKE_MAX_UPDATES 32
 #define FAKE_MAX_TEXTS 256
 
+/// 0.6.4: fc_gui_desktop_feedback() is recorded as an update with this mode.
+#define FAKE_REFRESH_FEEDBACK 9
+
 typedef struct {
     FcRefresh mode;
     bool has_area;
@@ -89,6 +92,7 @@ typedef struct {
 
     FakeUpdate updates[FAKE_MAX_UPDATES];
     int update_count;
+    uint32_t millis;              ///< fc_app_millis()
     char texts[FAKE_MAX_TEXTS][96];
     int text_count;
 } FakeWorld;

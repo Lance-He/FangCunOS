@@ -16,6 +16,10 @@
  * a shadow of the panel (PSRAM, same packed 4-bit layout), and every successful
  * present counts a frame. fc_screen_copy() reads the shadow under its own short
  * lock, so it never waits for a panel refresh (the gui lock is held through one).
+ *
+ * 0.6.4: the desktop's press feedback (fc_gui_desktop_feedback) is a Follow area
+ * present, and every desktop / system present logs its mode, area and duration
+ * (apps are not logged: a drawing app presents many times a second).
  */
 #include <string.h>
 
@@ -115,10 +119,29 @@ static bool fast_area(const FcCanvas* c, const FcRect* area, FcHalRect* out) {
     return true;
 }
 
+static const char* const k_client_name[FcGuiClientCount] = { "desktop", "app", "system" };
+
+// 0.6.4: timing of desktop / system presents (the tap latency work).
+static void log_present(FcGuiClient client, const char* what, const FcHalRect* r, uint32_t t0, esp_err_t err) {
+    if (client == FcGuiApp) return;
+    const uint32_t took = fc_svc_millis() - t0;
+    if (r != NULL) {
+        ESP_LOGI(TAG, "gui: %s %s %dx%d@%d,%d %lu ms%s", k_client_name[client], what, r->w, r->h, r->x, r->y,
+                 (unsigned long)took, err == ESP_OK ? "" : " (failed)");
+    } else {
+        ESP_LOGI(TAG, "gui: %s %s full %lu ms%s", k_client_name[client], what, (unsigned long)took,
+                 err == ESP_OK ? "" : " (failed)");
+    }
+}
+
 // Caller holds the lock and `client` owns the screen.
 static esp_err_t push(FcGuiClient client, FcRefresh mode, const FcRect* area) {
     const FcCanvas* c = s_canvas[client];
     if (c == NULL) return ESP_ERR_INVALID_STATE;
+    const uint32_t t0 = fc_svc_millis();
+    const char* what = "gl16";
+    FcHalRect logged;
+    const FcHalRect* logged_area = NULL;
     esp_err_t err;
     if (s_first) {
         err = fc_hal_display_clear();  // also resets the framebuffer to white
@@ -126,15 +149,20 @@ static esp_err_t push(FcGuiClient client, FcRefresh mode, const FcRect* area) {
         blit_all(c);
         if (err == ESP_OK) err = fc_hal_display_present_from_white();
         if (err == ESP_OK) s_first = false;
+        what = "clear+gc16";
     } else if (mode == FcRefreshFull) {
         blit_all(c);
         err = fc_hal_display_present(NULL, FcHalRefreshFull);
+        what = "gc16";
     } else if (mode == FcRefreshFast && !s_need_page) {
+        what = "du";
         if (area != NULL) {
             FcHalRect r;
             if (!fast_area(c, area, &r)) return ESP_ERR_INVALID_ARG;
             blit_rect(c, r.x, r.y, r.w, r.h);
             err = fc_hal_display_present(&r, FcHalRefreshFast);
+            logged = r;
+            logged_area = &logged;
         } else {
             blit_all(c);
             err = fc_hal_display_present(NULL, FcHalRefreshFast);
@@ -147,6 +175,8 @@ static esp_err_t push(FcGuiClient client, FcRefresh mode, const FcRect* area) {
         if (!fast_area(c, area, &r)) return ESP_ERR_INVALID_ARG;
         blit_rect(c, r.x, r.y, r.w, r.h);
         err = fc_hal_display_present(&r, FcHalRefreshPage);
+        logged = r;
+        logged_area = &logged;
     } else {
         // Auto and Page; and any first update after an owner change, so the
         // previous owner's picture is replaced everywhere, not just in a Fast area.
@@ -158,6 +188,34 @@ static esp_err_t push(FcGuiClient client, FcRefresh mode, const FcRect* area) {
         s_fallback_armed = false;
     }
     frame_done(err);
+    log_present(client, what, logged_area, t0, err);
+    return err;
+}
+
+esp_err_t fc_gui_desktop_feedback(const FcRect* area) {
+    if (s_lock == NULL || area == NULL) return ESP_ERR_INVALID_ARG;
+    lock();
+    esp_err_t err = ESP_OK;
+    if (s_owner == FcGuiDesktop) {
+        const FcCanvas* c = s_canvas[FcGuiDesktop];
+        FcHalRect r;
+        if (c == NULL) {
+            err = ESP_ERR_INVALID_STATE;
+        } else if (s_first || s_need_page) {
+            // The panel does not show the desktop yet: the whole canvas, as Page.
+            err = push(FcGuiDesktop, FcRefreshPage, NULL);
+        } else if (!fast_area(c, area, &r)) {
+            err = ESP_ERR_INVALID_ARG;
+        } else {
+            const uint32_t t0 = fc_svc_millis();
+            blit_rect(c, r.x, r.y, r.w, r.h);
+            err = fc_hal_display_present(&r, FcHalRefreshFollow);
+            frame_done(err);
+            log_present(FcGuiDesktop, "follow", &r, t0, err);
+        }
+    }
+    unlock();
+    if (err != ESP_OK) ESP_LOGW(TAG, "gui feedback: %s", esp_err_to_name(err));
     return err;
 }
 

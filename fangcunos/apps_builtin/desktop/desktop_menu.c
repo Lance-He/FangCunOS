@@ -97,12 +97,12 @@ void desktop_menu_tap_row(Desktop* d, int slot) {
         return;
     }
 
-    // Pressed feedback on this row only (Fast), leaving the rule below it alone.
+    // Pressed feedback on this row only (follow refresh, 0.6.4), leaving the rule below it alone.
     const DlRect row = dl_menu_row(slot);
     const DlRect band = { row.x, row.y, row.w, row.h - DL_ROW_RULE_H };
     FcCanvas* c = fc_gui_desktop_canvas();
     fc_canvas_invert_rect(c, band.x, band.y, band.w, band.h);
-    desktop_present(FcRefreshFast, &band);
+    desktop_present_feedback(&band);
 
     char reason[96] = "";
     const esp_err_t err = fc_loader_launch(index, reason, sizeof reason);

@@ -443,7 +443,7 @@ void desktop_pass_key_down(Desktop* d, int key) {
     const DlRect r = key_rect(&d->kb, key);
     fc_canvas_invert_rect(fc_gui_desktop_canvas(), r.x, r.y, r.w, r.h);
     d->kb_down = key;
-    desktop_present(FcRefreshFast, &r);
+    desktop_present_feedback(&r);   // 0.6.4: follow refresh on the press itself
 }
 
 void desktop_pass_key_up(Desktop* d, int key) {

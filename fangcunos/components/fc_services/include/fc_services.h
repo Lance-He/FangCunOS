@@ -43,6 +43,12 @@ FcCanvas* fc_gui_desktop_canvas(void);
 /// Unlike apps, the desktop may pass `area` with FcRefreshPage: only that area is
 /// refreshed (GL16), the rest of the panel is left as it is (2026-12-16).
 esp_err_t fc_gui_desktop_update(FcRefresh mode, const FcRect* area);
+/// 0.6.4: press feedback. Shows `area` of the desktop canvas with the official 8-frame
+/// follow DU (about 50 ms, black and white only, does not count towards the GC16
+/// promotion). Draw the feedback in pure black / white. ESP_OK without drawing while
+/// the desktop does not own the screen; a whole-canvas Page when the panel does not
+/// show the desktop yet.
+esp_err_t fc_gui_desktop_feedback(const FcRect* area);
 
 /* ---- Events for the desktop ----
  *

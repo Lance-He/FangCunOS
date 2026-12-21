@@ -6,6 +6,7 @@
  * the configured idle timeout (default 5 minutes) without touches and keys.
  * M4 (2026-12-20): the lock and the later sleep are separate steps, decided here
  * by fc_power_decide(); PC connection mode and updates hold both off.
+ * 0.6.4: PC connection mode also turns on the display's bulk-I/O scan prefill.
  *
  * M4: remote key presses and taps (fc_input_inject_*) are queued and dispatched
  * by this thread exactly like the physical ones (same routing, key click, idle
@@ -22,6 +23,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "fc_hal_board.h"
+#include "fc_hal_display.h"
 #include "fc_hal_power.h"
 #include "fc_hal_storage.h"
 #include "fc_hal_touch.h"
@@ -387,6 +389,10 @@ static int32_t input_thread(void* ctx) {
             // PC connection mode changed: the status bar icon (desktop) and the lock page header.
             s_pc_mode = pc_mode;
             ESP_LOGI(TAG, "M4: PC connection mode %s", pc_mode ? "on" : "off");
+            // 0.6.4: like the official transfer page, keep the 127-line scan prefill
+            // while the link carries traffic (screen mirror, uploads, updates), so a
+            // refresh is not starved into the underrun fallback (clear + GC16 flash).
+            fc_hal_display_set_bulk_io(pc_mode);
             fc_desktop_post_sys(FcSysEventStatus);
             fc_power_lock_header_refresh();
         }

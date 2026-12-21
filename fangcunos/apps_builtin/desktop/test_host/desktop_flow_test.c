@@ -341,7 +341,7 @@ FC_TEST(menu_open_inverts_tile_then_page) {
     fake_clear_log();
     open_menu(d);
     FC_REQUIRE(fake.update_count == 2);
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
     FC_EXPECT(same_rect(fake.updates[0].area, dl_tile_rect(DlTileApps)));
     FC_EXPECT_EQ_INT(fake.updates[1].mode, FcRefreshPage);
     FC_EXPECT_EQ_INT(d->view, DlViewMenu);
@@ -356,13 +356,24 @@ FC_TEST(menu_open_inverts_tile_then_page) {
 
 FC_TEST(touch_moved_off_button_does_nothing) {
     Desktop* d = begin(3);
+    const DlRect t0 = dl_tile_rect(0);
+    const int before = pix(t0.x + 4, t0.y + 4);
     fake_clear_log();
     FcEvent ev = { .type = FcEventTouchDown, .x = 100, .y = 1050 };   // tile 0
     on_event(d, &ev);
+    // 0.6.4: the press shows its feedback at once (follow refresh, tile only).
+    FC_REQUIRE(fake.update_count == 1);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
+    FC_EXPECT(same_rect(fake.updates[0].area, t0));
+    FC_EXPECT(pix(t0.x + 4, t0.y + 4) != before);
     ev.type = FcEventTouchUp;
     ev.y = 800;
     on_event(d, &ev);
-    FC_EXPECT_EQ_INT(fake.update_count, 0);
+    // Moved off: nothing happens, the tile is put back (Page on the tile only).
+    FC_REQUIRE(fake.update_count == 2);
+    FC_EXPECT_EQ_INT(fake.updates[1].mode, FcRefreshPage);
+    FC_EXPECT(same_rect(fake.updates[1].area, t0));
+    FC_EXPECT_EQ_INT(pix(t0.x + 4, t0.y + 4), before);
     FC_EXPECT_EQ_INT(d->view, DlViewHome);
 }
 
@@ -466,7 +477,7 @@ FC_TEST(launch_inverts_row_fast_then_waits_for_exit) {
     FC_EXPECT_EQ_INT(fake.launch_calls, 1);
     FC_EXPECT_EQ_INT(fake.launched_index, 1);
     FC_REQUIRE(fake.update_count == 1);
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
     const DlRect band = { 0, row1.y, DL_SCREEN_W, row1.h - DL_ROW_RULE_H };
     FC_EXPECT(same_rect(fake.updates[0].area, band));
     FC_EXPECT(d->app_running);
@@ -508,7 +519,7 @@ FC_TEST(launch_failure_shows_notice) {
     FC_EXPECT(!d->app_running);
     FC_EXPECT(d->notice_open);
     FC_REQUIRE(fake.update_count == 2);
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
     FC_EXPECT_EQ_INT(fake.updates[1].mode, FcRefreshPage);
     FC_EXPECT(fake_drew("无法打开"));
     FC_EXPECT(fake_drew("缺少接口 esp_restart"));
@@ -728,7 +739,7 @@ FC_TEST(settings_menu_and_lock_options) {
     open_settings(d);
     FC_EXPECT_EQ_INT(d->view, DlViewSettings);
     FC_REQUIRE(fake.update_count == 2);
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
     FC_EXPECT(same_rect(fake.updates[0].area, dl_tile_rect(DlTileSettings)));
     FC_EXPECT_EQ_INT(fake.updates[1].mode, FcRefreshPage);
     FC_EXPECT(fake_drew("设置"));
@@ -805,7 +816,7 @@ FC_TEST(system_tile_opens_three_tabs) {
     tap_rect(d, DL_BUTTON2);                                     // 刷新
     FC_EXPECT_EQ_INT(fake.sys_reads, 4);
     FC_REQUIRE(fake.update_count == 2);
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
     FC_EXPECT(same_rect(fake.updates[0].area, DL_BUTTON2));
     FC_EXPECT_EQ_INT(fake.updates[1].mode, FcRefreshPage);
     FC_EXPECT_EQ_INT(d->page, 2);
@@ -1013,7 +1024,7 @@ FC_TEST(open_network_connects_directly) {
     FC_EXPECT_EQ_INT(d->view, DlViewPass);
     FC_EXPECT(fake_drew("正在连接 Cafe…"));
     FC_EXPECT(fake_drew("连接网络"));
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);      // row feedback
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);      // row feedback
     fake_clear_log();
     net_event(d, FcNetIdle, FcNetResultNotFound);
     FC_EXPECT_EQ_INT(d->view, DlViewScan);
@@ -1036,7 +1047,7 @@ FC_TEST(password_keyboard_flow) {
     const DlRect a = kb_key(DlKbLetters, DlKeyChar, 'a');
     tap_rect(d, a);
     FC_REQUIRE(fake.update_count == 2);
-    FC_EXPECT_EQ_INT(fake.updates[0].mode, FcRefreshFast);
+    FC_EXPECT_EQ_INT(fake.updates[0].mode, FAKE_REFRESH_FEEDBACK);
     FC_EXPECT(same_rect(fake.updates[0].area, a));
     FC_EXPECT_EQ_INT(fake.updates[1].mode, FcRefreshPage);
     fake_clear_log();

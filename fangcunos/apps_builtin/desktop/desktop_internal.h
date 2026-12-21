@@ -59,6 +59,9 @@ typedef struct {
     bool imu_known;              ///< imu_ok was read (once; it does not change after boot)
     bool imu_ok;
     DlPress press;
+    bool fb_down;                ///< 0.6.4: press feedback shown on touch down (fb_rect inverted)
+    DlRect fb_rect;
+    uint32_t tap_ms;             ///< 0.6.4: fc_app_millis() of the touch up being handled (0 = none)
     bool app_running;
     bool notice_pending;
 
@@ -127,6 +130,8 @@ DlHitState desktop_hit_state(const Desktop* d);
 /* desktop_draw.c */
 FcRect desktop_rect(DlRect r);
 void desktop_present(FcRefresh mode, const DlRect* area);
+/// 0.6.4: press feedback (pure black / white area) with the fast follow refresh.
+void desktop_present_feedback(const DlRect* area);
 void desktop_text_box(FcCanvas* c, DlRect r, int size, FcFontStyle style, uint8_t gray, FcAlign align,
                       const char* s);
 void desktop_fill(FcCanvas* c, DlRect r, uint8_t gray);

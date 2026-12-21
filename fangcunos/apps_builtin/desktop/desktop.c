@@ -28,8 +28,16 @@ void desktop_switch(Desktop* d, DlView view) {
 }
 
 void desktop_redraw_page(Desktop* d) {
+    const uint32_t t0 = fc_app_millis();
     desktop_draw_all(d);
+    const uint32_t t1 = fc_app_millis();
     desktop_present(FcRefreshPage, NULL);
+    d->fb_down = false;   // the page replaced any press feedback
+    // 0.6.4: tap latency (gui logs the present itself).
+    if (d->tap_ms != 0) {
+        FC_LOGI(DESKTOP_TAG, "page view=%d: draw %lu ms, total since touch up %lu ms", (int)d->view,
+                (unsigned long)(t1 - t0), (unsigned long)(fc_app_millis() - d->tap_ms));
+    }
 }
 
 void desktop_show(Desktop* d, DlView view) {
@@ -293,10 +301,13 @@ static DlRect feedback_rect(const Desktop* d, DlHit hit) {
     }
 }
 
+static bool wants_feedback(const Desktop* d, DlHit hit) {
+    return dl_hit_has_feedback(hit) && !(hit.kind == DlHitBig && d->view == DlViewCard);
+}
+
+// 0.6.4: the press feedback is drawn on touch down (see on_event), so the tap itself
+// goes straight to its action and the feedback refresh overlaps the finger's hold.
 static void on_tap(Desktop* d, DlHit hit) {
-    if (dl_hit_has_feedback(hit) && !(hit.kind == DlHitBig && d->view == DlViewCard)) {
-        frame_feedback(feedback_rect(d, hit));
-    }
     switch (hit.kind) {
     case DlHitTile: tap_tile(d, hit.index); break;
     case DlHitStatusBar: desktop_go_home(d); break;
@@ -521,6 +532,15 @@ static void on_back_key(Desktop* d) {
     desktop_back(d);
 }
 
+// 0.6.4: the finger left the button: put the page back under the feedback rectangle.
+static void feedback_restore(Desktop* d) {
+    if (!d->fb_down) return;
+    d->fb_down = false;
+    const DlRect r = d->fb_rect;
+    desktop_draw_all(d);
+    desktop_present(FcRefreshPage, &r);
+}
+
 static void on_touch_up(Desktop* d, const FcEvent* ev) {
     const DlPress before = d->press;
     const DlHitState st = desktop_hit_state(d);
@@ -530,7 +550,21 @@ static void on_touch_up(Desktop* d, const FcEvent* ev) {
         desktop_pass_key_up(d, tapped ? tap.index : -1);
         return;
     }
-    if (tapped) on_tap(d, tap);
+    if (!tapped) {
+        feedback_restore(d);
+        return;
+    }
+    const uint32_t start = fc_app_millis();
+    d->tap_ms = ev->time_ms != 0 ? ev->time_ms : start;
+    const DlView from = d->view;
+    on_tap(d, tap);
+    // The action did not redraw the page (it changed only part of it, or nothing):
+    // the feedback must not stay inverted.
+    if (d->fb_down && !d->app_running) feedback_restore(d);
+    d->fb_down = false;
+    FC_LOGI(DESKTOP_TAG, "tap view=%d hit=%d.%d: queued %lu ms, handled %lu ms", (int)from, (int)tap.kind, tap.index,
+            (unsigned long)(start - d->tap_ms), (unsigned long)(fc_app_millis() - start));
+    d->tap_ms = 0;
 }
 
 static void on_event(Desktop* d, const FcEvent* ev) {
@@ -548,6 +582,12 @@ static void on_event(Desktop* d, const FcEvent* ev) {
             const DlHit hit = dl_hit_test(&st, ev->x, ev->y);
             dl_press_down(&d->press, hit);
             if (hit.kind == DlHitKey) desktop_pass_key_down(d, hit.index);
+            if (wants_feedback(d, hit) && !d->fb_down) {
+                // 0.6.4: feedback on the press itself, with the fast follow refresh.
+                d->fb_rect = feedback_rect(d, hit);
+                d->fb_down = true;
+                frame_feedback(d->fb_rect);
+            }
         }
         break;
     case FcEventTouchUp:

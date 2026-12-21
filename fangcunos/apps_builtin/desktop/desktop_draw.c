@@ -44,6 +44,12 @@ DlRect desktop_union(DlRect a, DlRect b) {
     return (DlRect){ x0, y0, x1 - x0, y1 - y0 };
 }
 
+void desktop_present_feedback(const DlRect* area) {
+    const FcRect r = desktop_rect(*area);
+    const esp_err_t err = fc_gui_desktop_feedback(&r);
+    if (err != ESP_OK) FC_LOGW(DESKTOP_TAG, "feedback failed: %d", (int)err);
+}
+
 bool desktop_clock_texts(char* time_text, size_t time_size, char* date_text, size_t date_size) {
     FcSysStatus st;
     fc_sys_status(&st);

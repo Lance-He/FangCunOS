@@ -9,7 +9,7 @@ set(EXTRA_COMPONENT_DIRS
 
 # The one version number: esp_app_desc_t.version, shown in 系统信息 and FCLink,
 # and read from an OTA image header by the PC (M4). Bump it per release.
-set(PROJECT_VER "0.6.3")
+set(PROJECT_VER "0.6.4")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # Build only main and what it depends on.

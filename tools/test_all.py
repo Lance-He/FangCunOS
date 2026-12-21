@@ -206,8 +206,11 @@ def t_versions() -> None:
           "package.json": pkg.get("version"), "package-lock.json": lock.get("version")}
     lv = next(iter(vs.values()))
     check(f"FCLink 版本四处一致且不低于改名版 0.4.0：{vs}", len(set(vs.values())) == 1 and lv and vt(lv) >= (0, 4, 0), str(vs))
-    check("FCLink 产品名、窗口标题、标识", conf.get("productName") == "FCLink" and conf.get("identifier") == "com.fangcun.fclink"
-          and all(w.get("title") == "FCLink" for w in conf.get("app", {}).get("windows", [])),
+    # 2026-12-21: the desktop app is called 方寸 (0.4.1 on); FCLink names the link protocol.
+    check("电脑端产品名、窗口标题是“方寸”，程序 fclink.exe，标识不变",
+          conf.get("productName") == "方寸" and conf.get("mainBinaryName") == "fclink"
+          and conf.get("identifier") == "com.fangcun.fclink"
+          and all(w.get("title") == "方寸" for w in conf.get("app", {}).get("windows", [])),
           f"{conf.get('productName')} / {conf.get('identifier')}")
     check("npm 包名和 crate 名", pkg.get("name") == "fclink" and re.search(r'^name\s*=\s*"fclink"', text_of(LINK / "src-tauri" / "Cargo.toml"), re.M) is not None)
     h = text_of(FC / "components" / "fc_api" / "include" / "fc_api.h")
@@ -321,7 +324,7 @@ def t_fclink() -> None:
     check("前端构建（tsc --noEmit + vite build）", code == 0, tail(txt, 8))
     dist = LINK / "dist" / "index.html"
     if dist.exists():
-        check("构建出的页面标题是 FCLink", "<title>FCLink" in text_of(dist), "")
+        check("构建出的页面标题是“方寸”", "<title>方寸" in text_of(dist), "")
 
 
 # ------------------------------------------------------------------ 8 构建产物
@@ -357,12 +360,14 @@ def t_artifacts() -> None:
               f"最新的源码比镜像晚 {int(newest - binp.stat().st_mtime)} 秒")
     exe = LINK / "src-tauri" / "target" / "release" / "fclink.exe"
     check(f"FCLink 程序 {exe.relative_to(ROOT).as_posix()} 存在", exe.exists(), "先构建（--build）")
-    bundles = list((LINK / "src-tauri" / "target" / "release" / "bundle" / "nsis").glob("FCLink_0.4.0*.exe")) \
-        if (LINK / "src-tauri" / "target" / "release" / "bundle" / "nsis").exists() else []
+    conf = json.loads(text_of(LINK / "src-tauri" / "tauri.conf.json"))
+    stem = f"{conf.get('productName')}_{conf.get('version')}"
+    nsis = LINK / "src-tauri" / "target" / "release" / "bundle" / "nsis"
+    bundles = list(nsis.glob(f"{stem}*.exe")) if nsis.exists() else []
     if bundles:
         check(f"安装包 {bundles[0].name}", True)
     else:
-        record("注意", "没有找到 FCLink_0.4.0 安装包", "tauri:build:gnu 会生成")
+        record("注意", f"没有找到 {stem} 安装包", "tauri:build:gnu 会生成")
 
 
 def t_build() -> None:

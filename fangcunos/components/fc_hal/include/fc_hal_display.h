@@ -6,8 +6,10 @@
  *   - the high-voltage rails power down after 8 s without a present;
  *   - a line-queue underrun drops the pixel clock to the safe value, clears the
  *     panel and repaints;
- *   - VCOM_EN gating is the driver's, untouched.
- * Callers never choose a waveform.
+ *   - VCOM_EN gating is the driver's, untouched;
+ *   - while bulk I/O runs (PC connection, 0.6.4) the scan prefill is the official
+ *     127-line margin, so network traffic does not starve the line queue.
+ * Callers pick a refresh mode, never a waveform table.
  */
 #pragma once
 
@@ -36,6 +38,9 @@ typedef enum {
     FcHalRefreshPage,      ///< GL16: 16 grays, page turn. Whole screen, or only `area` when given
                             ///< (FangCunOS 2026-12-16: the same GL16 waveform, full-pixel inside the area).
     FcHalRefreshFull,      ///< GC16 full-pixel: clears ghosting. Whole screen (area is ignored).
+    FcHalRefreshFollow,    ///< 0.6.4: the official 8-frame follow DU (E0470_FOLLOW_WAVEFORM, FAST
+                           ///< scan, about 50 ms) for black/white press feedback. Area only; it
+                           ///< neither counts towards nor triggers the GC16 promotion.
 } FcHalRefreshMode;
 
 typedef struct {
@@ -82,6 +87,11 @@ esp_err_t fc_hal_display_present_from_white(void);
 /// Push the framebuffer. area == NULL means the whole screen.
 /// ESP_ERR_INVALID_ARG for an empty or fully off-screen area.
 esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode);
+
+/// 0.6.4: official display_set_bulk_io(). While true, every scan prefills 127 lines
+/// (the official margin for concurrent network transfers) instead of 32 / 64.
+/// Waveforms and the pixel clock are not changed. Takes effect at the next present.
+void fc_hal_display_set_bulk_io(bool active);
 
 /// Power the rails down now instead of waiting for the idle timeout (before sleep).
 esp_err_t fc_hal_display_rails_off(void);
