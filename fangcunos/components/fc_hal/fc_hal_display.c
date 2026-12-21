@@ -65,6 +65,9 @@ static TaskHandle_t s_rails_task;
 static int s_pclk_mhz = DISPLAY_PCLK_DEFAULT_MHZ;
 static FcHalDisplayStats s_stats;
 static volatile bool s_bulk_io;   // 0.6.4: official s_bulk_io (display.c)
+// 0.6.5 display settings: page style and GC16 interval (official APP_GC16_EVERY).
+static volatile FcHalPageStyle s_page_style = FcHalPageGray16;
+static volatile int s_gc16_every = FC_HAL_REFRESH_GC16_EVERY;
 
 static int64_t now_ms(void) { return esp_timer_get_time() / 1000; }
 
@@ -138,11 +141,12 @@ static enum EpdDrawError hl_update(const EpdWaveform* waveform, enum EpdDrawMode
     } else if ((mode & 0xF) == MODE_GC16) {
         kind = FcHalUpdateGc16;
     }
-    if (fc_hal_refresh_note(&s_counter, kind)) {
+    const int every = s_gc16_every;
+    if (fc_hal_refresh_note_every(&s_counter, kind, every)) {
         mode = (enum EpdDrawMode)((mode & ~0xF) | MODE_GC16);
         full = true;
         s_stats.promoted++;
-        ESP_LOGI(TAG, "display: promote to GC16 after %d soft refreshes", FC_HAL_REFRESH_GC16_EVERY);
+        ESP_LOGI(TAG, "display: promote to GC16 after %d soft refreshes", every);
     }
     if (area != NULL) {
         return full ? epd_hl_update_area_full(s_hl, mode, DISPLAY_TEMPERATURE, *area)
@@ -156,6 +160,18 @@ static enum EpdDrawError update_display_mode(enum EpdDrawMode mode) {
     use_scan_for(&E0470_WAVEFORM, mode);
     rails_up();
     enum EpdDrawError result = hl_update(&E0470_WAVEFORM, mode, false, NULL);
+    rails_keepalive();
+    return result;
+}
+
+// Whole screen with another official table (0.6.5 gray8 pages); the default table
+// is put back afterwards, as update_display_area_with() does.
+static enum EpdDrawError update_display_mode_with(const EpdWaveform* waveform, enum EpdDrawMode mode) {
+    use_scan_for(waveform, mode);
+    rails_up();
+    epd_hl_waveform(s_hl, waveform);
+    enum EpdDrawError result = hl_update(waveform, mode, false, NULL);
+    epd_hl_waveform(s_hl, &E0470_WAVEFORM);
     rails_keepalive();
     return result;
 }
@@ -419,6 +435,22 @@ void fc_hal_display_set_bulk_io(bool active) {
     ESP_LOGI(TAG, "display: bulk I/O %s (scan prefill %s)", active ? "on" : "off", active ? "127" : "32/64");
 }
 
+void fc_hal_display_set_page_style(FcHalPageStyle style) {
+    if (style != FcHalPageGray16 && style != FcHalPageGray8 && style != FcHalPageMono) style = FcHalPageGray16;
+    if (s_page_style == style) return;
+    s_page_style = style;
+    static const char* const k_names[] = { "gray16 (GL16)", "gray8 (GL16, GRAY8 table)", "mono (DU)" };
+    ESP_LOGI(TAG, "display: page style %s", k_names[style]);
+}
+
+void fc_hal_display_set_gc16_every(int every) {
+    if (every < 0) every = 0;
+    if (every > 100) every = 100;
+    if (s_gc16_every == every) return;
+    s_gc16_every = every;
+    ESP_LOGI(TAG, "display: GC16 every %d soft refreshes%s", every, every == 0 ? " (off)" : "");
+}
+
 esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode) {
     if (!fc_hal_display_allowed() || s_hl == NULL) return ESP_ERR_INVALID_STATE;
     if (mode != FcHalRefreshFast && mode != FcHalRefreshPage && mode != FcHalRefreshFull &&
@@ -447,8 +479,22 @@ esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode) {
             break;
         case FcHalRefreshPage:
             // An area keeps the rest of the panel untouched (desktop status changes).
-            result = area == NULL ? update_display_mode(MODE_GL16)
-                                  : update_display_area_with(&E0470_WAVEFORM, MODE_GL16, rect);
+            // 0.6.5: the display setting picks one of the official page styles.
+            switch (s_page_style) {
+                case FcHalPageGray8:
+                    result = area == NULL ? update_display_mode_with(&E0470_GRAY8_WAVEFORM, MODE_GL16)
+                                          : update_display_area_with(&E0470_GRAY8_WAVEFORM, MODE_GL16, rect);
+                    break;
+                case FcHalPageMono:
+                    result = area == NULL ? update_display_mode(MODE_DU)
+                                          : update_display_area_with(&E0470_WAVEFORM, MODE_DU, rect);
+                    break;
+                case FcHalPageGray16:
+                default:
+                    result = area == NULL ? update_display_mode(MODE_GL16)
+                                          : update_display_area_with(&E0470_WAVEFORM, MODE_GL16, rect);
+                    break;
+            }
             break;
         case FcHalRefreshFollow:
             // Official follow DU (app_book / app_axis use it for area updates).

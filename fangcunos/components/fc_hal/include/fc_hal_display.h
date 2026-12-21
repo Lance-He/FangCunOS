@@ -93,6 +93,19 @@ esp_err_t fc_hal_display_present(const FcHalRect* area, FcHalRefreshMode mode);
 /// Waveforms and the pixel clock are not changed. Takes effect at the next present.
 void fc_hal_display_set_bulk_io(bool active);
 
+/// 0.6.5: which official table / mode FcHalRefreshPage uses. Only existing vendor
+/// tables are chosen; no table, phase or timing is changed.
+typedef enum {
+    FcHalPageGray16 = 0,   ///< GL16, E0470_WAVEFORM (default, 37 phases)
+    FcHalPageGray8 = 1,    ///< GL16, E0470_GRAY8_WAVEFORM (vendor "optional faster page mode", 30 phases)
+    FcHalPageMono = 2,     ///< DU, E0470_WAVEFORM (official ALL_DU experiment: black/white only)
+} FcHalPageStyle;
+void fc_hal_display_set_page_style(FcHalPageStyle style);
+
+/// 0.6.5: promote to a full GC16 after this many soft updates (official
+/// APP_GC16_EVERY); 0 never promotes. Out-of-range values are clamped to 0..100.
+void fc_hal_display_set_gc16_every(int every);
+
 /// Power the rails down now instead of waiting for the idle timeout (before sleep).
 esp_err_t fc_hal_display_rails_off(void);
 

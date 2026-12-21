@@ -109,14 +109,21 @@ static bool summary_is(int item, uint32_t value, bool imu_ok, bool light, const 
 }
 
 FC_TEST(settings_items_and_pages) {
-    // 2026-12-20 (设置菜单整理): one page of exactly 5 entries, in this order.
-    FC_EXPECT_EQ_INT(DL_SETTINGS_TOP, 5);
+    // 2026-12-20 (设置菜单整理): one page of entries, in this order; 0.6.5 adds 显示 (6).
+    FC_EXPECT_EQ_INT(DL_SETTINGS_TOP, 6);
     FC_EXPECT(str_is(dl_settings_top_title(DlTopSys), "系统信息"));
     FC_EXPECT(str_is(dl_settings_top_title(DlTopNet), "网络与连接"));
     FC_EXPECT(str_is(dl_settings_top_title(DlTopTime), "时间"));
     FC_EXPECT(str_is(dl_settings_top_title(DlTopLock), "锁屏与睡眠"));
     FC_EXPECT(str_is(dl_settings_top_title(DlTopSound), "声音"));
-    FC_EXPECT(str_is(dl_settings_top_title(5), ""));
+    FC_EXPECT(str_is(dl_settings_top_title(DlTopDisplay), "显示"));
+    FC_EXPECT(str_is(dl_settings_top_title(6), ""));
+    FC_EXPECT(dl_settings_top_is_group(DlTopDisplay));
+    FC_EXPECT_EQ_INT(dl_settings_group_rows(DlTopDisplay), 2);
+    FC_EXPECT(dl_settings_is_option(DlSetPageStyle));
+    FC_EXPECT(dl_settings_is_option(DlSetClearEvery));
+    FC_EXPECT(str_is(dl_settings_title(DlSetPageStyle), "换页画质"));
+    FC_EXPECT(str_is(dl_settings_title(DlSetClearEvery), "清除残影"));
     FC_EXPECT(str_is(dl_settings_top_title(-1), ""));
     // Three entries open a group page; 系统信息 and 声音 open their page directly.
     FC_EXPECT(!dl_settings_top_is_group(DlTopSys));
@@ -150,7 +157,8 @@ FC_TEST(settings_items_and_pages) {
         if (n < DL_SETTINGS_ROWS) FC_EXPECT_EQ_INT(dl_settings_group_item(top, n), -1);
     }
     FC_EXPECT_EQ_INT(dl_settings_group_item(DlTopNet, -1), -1);
-    FC_EXPECT_EQ_INT(dl_settings_group_item(5, 0), -1);
+    FC_EXPECT_EQ_INT(dl_settings_group_item(DlTopDisplay, 0), DlSetPageStyle);
+    FC_EXPECT_EQ_INT(dl_settings_group_item(DL_SETTINGS_TOP, 0), -1);
     // Every menu item has exactly one place; the tunes live on the sound page.
     for (int item = 0; item < DL_SETTINGS_TITLES; item++) {
         const int top = dl_settings_item_top(item, NULL);
@@ -171,6 +179,15 @@ FC_TEST(settings_items_and_pages) {
     FC_EXPECT(str_is(lock_sum, "永不锁屏 · 锁屏后立即睡眠"));
     dl_lock_group_summary(lock_sum, sizeof lock_sum, 30u, 1800u);
     FC_EXPECT(str_is(lock_sum, "30 秒锁屏 · 30 分钟睡眠"));
+    // 0.6.5 显示 summary and option texts.
+    char disp_sum[64];
+    dl_display_group_summary(disp_sum, sizeof disp_sum, 1u, 30u);
+    FC_EXPECT(str_is(disp_sum, "8 级灰度 · 每 30 次换页清残影"));
+    dl_display_group_summary(disp_sum, sizeof disp_sum, 2u, 0u);
+    FC_EXPECT(str_is(disp_sum, "黑白 · 不自动清残影"));
+    FC_EXPECT(str_is(dl_option_label(DlSetClearEvery, 0u), "从不"));
+    FC_EXPECT(dl_option_desc(DlSetPageStyle, 1u) != NULL);
+    FC_EXPECT(dl_option_label(DlSetPageStyle, 3u) == NULL);
     FC_EXPECT(str_is(dl_settings_title(DlSetSleepAfter), "自动睡眠"));
     FC_EXPECT(dl_settings_is_option(DlSetSleepAfter));
     FC_EXPECT(str_is(dl_option_label(DlSetSleepAfter, 0u), "锁屏后立即"));
@@ -190,17 +207,20 @@ FC_TEST(settings_items_and_pages) {
     FC_EXPECT(str_is(dl_settings_title(DlSetSound), "声音"));
     FC_EXPECT(str_is(dl_settings_title(DlSetBootTune), "开机音乐"));
     FC_EXPECT(str_is(dl_settings_title(DlSetOffTune), "关机音乐"));
-    FC_EXPECT(str_is(dl_settings_title(14), ""));
+    FC_EXPECT(str_is(dl_settings_title(DL_SETTINGS_TITLES), ""));
     FC_EXPECT(!dl_settings_is_option(DlSetSound));
     FC_EXPECT(dl_settings_is_option(DlSetBootTune));
     FC_EXPECT(dl_settings_is_option(DlSetOffTune));
     FC_EXPECT(!dl_settings_is_option(DlSetLock));
     FC_EXPECT(dl_settings_is_option(DlSetSleep));
     FC_EXPECT(dl_settings_is_option(DlSetNtpAuto));
-    // The 5 rows end above the footer rule; the version line sits under the last row.
+    // The 6 rows end above the footer rule; the version line sits under the last row.
     const DlRect last = dl_settings_row(DL_SETTINGS_ROWS - 1);
     FC_EXPECT(last.y + last.h <= DL_FOOTER_RULE_Y);
-    FC_EXPECT(DL_SET_VERSION_Y >= dl_settings_row(4).y + DL_SET_ROW_H);
+    FC_EXPECT(DL_SET_VERSION_Y >= dl_settings_row(5).y + DL_SET_ROW_H);
+    // Both text lines fit inside a row.
+    FC_EXPECT(DL_SET_SUB_DY + DL_ROW_SUB_SIZE + 8 <= DL_SET_ROW_H);
+    FC_EXPECT(DL_SET_NAME_DY + DL_ROW_NAME_SIZE + 8 <= DL_SET_SUB_DY);
     FC_EXPECT(DL_SET_VERSION_Y + 28 <= DL_FOOTER_RULE_Y);
 }
 
@@ -269,7 +289,8 @@ FC_TEST(lock_options_and_settings_hits) {
     FC_EXPECT_EQ_INT(at(&ss, dl_settings_row(3)).index, 3);
     FC_EXPECT_EQ_INT(dl_settings_row_icon(0).w, DL_SET_ICON);
     FC_EXPECT_EQ_INT(at(&ss, dl_settings_row(4)).index, 4);
-    FC_EXPECT_EQ_INT(dl_settings_row(5).w, 0);
+    FC_EXPECT_EQ_INT(at(&ss, dl_settings_row(5)).index, 5);
+    FC_EXPECT_EQ_INT(dl_settings_row(6).w, 0);
     const DlHitState ss2 = { .view = DlViewSettings, .rows_on_page = 5, .has_prev = true };
     FC_EXPECT_EQ_INT(at(&ss2, dl_settings_row(4)).kind, DlHitRow);
     const DlHitState snd = { .view = DlViewSound, .rows_on_page = DL_SOUND_ROWS };

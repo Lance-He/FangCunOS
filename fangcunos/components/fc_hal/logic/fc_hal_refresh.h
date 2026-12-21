@@ -43,6 +43,9 @@ void fc_hal_refresh_reset(FcHalRefreshCounter* counter);
 /// promoted to a full-pixel GC16 (the count is then reset).
 bool fc_hal_refresh_note(FcHalRefreshCounter* counter, FcHalUpdateKind kind);
 
+/// Same with a run-time interval (0.6.5 display setting); `every` <= 0 never promotes.
+bool fc_hal_refresh_note_every(FcHalRefreshCounter* counter, FcHalUpdateKind kind, int every);
+
 typedef struct {
     bool armed;             ///< false: the rails are off (or not owned by the timer)
     int64_t deadline_ms;

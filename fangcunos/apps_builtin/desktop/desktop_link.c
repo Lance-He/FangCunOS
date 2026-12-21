@@ -40,9 +40,9 @@ void desktop_link_signature(char* out, size_t size) {
 uint8_t desktop_link_buttons(void) { return paired_count() > 0 ? 1u : 0u; }
 
 static void row_texts(FcCanvas* c, DlRect row, const char* title, const char* sub, int text_w) {
-    desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + 32, text_w, DL_ROW_NAME_SIZE }, DL_ROW_NAME_SIZE, FcFontBold,
+    desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + DL_SET_NAME_DY, text_w, DL_ROW_NAME_SIZE }, DL_ROW_NAME_SIZE, FcFontBold,
                      FC_GRAY_BLACK, FcAlignLeft, title);
-    desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + 84, text_w, DL_ROW_SUB_SIZE }, DL_ROW_SUB_SIZE, FcFontRegular,
+    desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + DL_SET_SUB_DY, text_w, DL_ROW_SUB_SIZE }, DL_ROW_SUB_SIZE, FcFontRegular,
                      DL_ROW_SUB_GRAY, FcAlignLeft, sub);
 }
 

@@ -48,6 +48,21 @@ FC_TEST(follow_du_does_not_count) {
     FC_EXPECT(fc_hal_refresh_note(&c, FcHalUpdateSoft));
 }
 
+FC_TEST(runtime_interval_and_off) {
+    FcHalRefreshCounter c;
+    fc_hal_refresh_reset(&c);
+    for (int i = 0; i < 6; i++) FC_EXPECT(!fc_hal_refresh_note_every(&c, FcHalUpdateSoft, 7));
+    FC_EXPECT(fc_hal_refresh_note_every(&c, FcHalUpdateSoft, 7));
+    FC_EXPECT_EQ_INT(c.soft_count, 0);
+    for (int i = 0; i < 1000; i++) FC_EXPECT(!fc_hal_refresh_note_every(&c, FcHalUpdateSoft, 0));
+    // While off nothing is counted; turning it back on starts from zero.
+    FC_EXPECT_EQ_INT(c.soft_count, 0);
+    for (int i = 0; i < 29; i++) FC_EXPECT(!fc_hal_refresh_note_every(&c, FcHalUpdateSoft, 30));
+    FC_EXPECT(fc_hal_refresh_note_every(&c, FcHalUpdateSoft, 30));
+    FC_EXPECT(!fc_hal_refresh_note_every(&c, FcHalUpdateGc16, 30));
+    FC_EXPECT_EQ_INT(c.soft_count, 0);
+}
+
 FC_TEST(reset_and_null_are_safe) {
     FcHalRefreshCounter c = { 9 };
     fc_hal_refresh_reset(&c);
@@ -119,6 +134,7 @@ static const FcTestCase k_cases[] = {
     FC_CASE(promote_count_over_long_run),
     FC_CASE(gc16_resets_count),
     FC_CASE(follow_du_does_not_count),
+    FC_CASE(runtime_interval_and_off),
     FC_CASE(reset_and_null_are_safe),
     FC_CASE(rails_disarmed_never_expires),
     FC_CASE(rails_expire_after_timeout),

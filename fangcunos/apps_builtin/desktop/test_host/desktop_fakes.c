@@ -59,6 +59,8 @@ void fake_reset(void) {
     fake.settings[FcSettingKeyClick] = 0;
     fake.settings[FcSettingBootTune] = FcTuneOriginal;
     fake.settings[FcSettingShutdownTune] = FcTuneOriginal;
+    fake.settings[FcSettingPageStyle] = 0;
+    fake.settings[FcSettingClearEvery] = 14;
     fake.sys.imu_ok = true;
     fake.settings[FcSettingLink] = 0;
     fake.link.port = FC_LINK_HTTP_PORT;
@@ -489,6 +491,8 @@ static const uint32_t k_choice_tune[] = { FcTuneOriginal, FcTuneOdeToJoy, FcTune
                                           FcTuneNone };
 
 static const uint32_t k_choice_sleep_after[] = { 0u, 60u, 300u, 600u, 1800u };
+static const uint32_t k_choice_page[] = { 0u, 1u, 2u };
+static const uint32_t k_choice_clear[] = { 7u, 14u, 30u, 0u };
 
 static int choices(FcSettingId id, const uint32_t** out) {
     switch (id) {
@@ -504,6 +508,8 @@ static int choices(FcSettingId id, const uint32_t** out) {
     case FcSettingLink: *out = k_choice_off_on; return 2;
     case FcSettingBootTune:
     case FcSettingShutdownTune: *out = k_choice_tune; return 5;
+    case FcSettingPageStyle: *out = k_choice_page; return 3;
+    case FcSettingClearEvery: *out = k_choice_clear; return 4;
     default: *out = NULL; return 0;
     }
 }

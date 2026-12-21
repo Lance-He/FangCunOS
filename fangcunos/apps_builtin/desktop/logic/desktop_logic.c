@@ -172,16 +172,17 @@ DlRect dl_settings_row_icon(int slot) {
 }
 
 static const char* const k_top_titles[DL_SETTINGS_TOP] = {
-    "系统信息", "网络与连接", "时间", "锁屏与睡眠", "声音",
+    "系统信息", "网络与连接", "时间", "锁屏与睡眠", "声音", "显示",
 };
 
 // Rows of each entry; Sys and Sound open their page directly (one item, no group page).
 static const int k_group_items[DL_SETTINGS_TOP][DL_SETTINGS_ROWS] = {
-    [DlTopSys] = { DlSetSys, -1, -1, -1, -1 },
-    [DlTopNet] = { DlSetNet, DlSetWifiAuto, DlSetLink, -1, -1 },
-    [DlTopTime] = { DlSetTime, DlSetNtpAuto, -1, -1, -1 },
-    [DlTopLock] = { DlSetLock, DlSetSleepAfter, DlSetSleep, DlSetPickup, DlSetAutoOff },
-    [DlTopSound] = { DlSetSound, -1, -1, -1, -1 },
+    [DlTopSys] = { DlSetSys, -1, -1, -1, -1, -1 },
+    [DlTopNet] = { DlSetNet, DlSetWifiAuto, DlSetLink, -1, -1, -1 },
+    [DlTopTime] = { DlSetTime, DlSetNtpAuto, -1, -1, -1, -1 },
+    [DlTopLock] = { DlSetLock, DlSetSleepAfter, DlSetSleep, DlSetPickup, DlSetAutoOff, -1 },
+    [DlTopSound] = { DlSetSound, -1, -1, -1, -1, -1 },
+    [DlTopDisplay] = { DlSetPageStyle, DlSetClearEvery, -1, -1, -1, -1 },
 };
 
 const char* dl_settings_top_title(int top) {
@@ -189,7 +190,9 @@ const char* dl_settings_top_title(int top) {
     return k_top_titles[top];
 }
 
-bool dl_settings_top_is_group(int top) { return top == DlTopNet || top == DlTopTime || top == DlTopLock; }
+bool dl_settings_top_is_group(int top) {
+    return top == DlTopNet || top == DlTopTime || top == DlTopLock || top == DlTopDisplay;
+}
 
 int dl_settings_group_rows(int top) {
     if (!dl_settings_top_is_group(top)) return 0;
@@ -216,6 +219,17 @@ int dl_settings_item_top(int item, int* slot) {
     return -1;
 }
 
+void dl_display_group_summary(char* out, size_t size, uint32_t page_style, uint32_t clear_every) {
+    if (out == NULL || size == 0) return;
+    const char* page = dl_option_label(DlSetPageStyle, page_style);
+    if (page == NULL) page = "16 级灰度";
+    if (clear_every == 0u) {
+        snprintf(out, size, "%s · 不自动清残影", page);
+    } else {
+        snprintf(out, size, "%s · 每 %u 次换页清残影", page, (unsigned)clear_every);
+    }
+}
+
 void dl_lock_group_summary(char* out, size_t size, uint32_t lock_sec, uint32_t sleep_after_sec) {
     if (out == NULL || size == 0) return;
     const char* sleep = dl_option_label(DlSetSleepAfter, sleep_after_sec);
@@ -232,7 +246,7 @@ void dl_lock_group_summary(char* out, size_t size, uint32_t lock_sec, uint32_t s
 
 static const char* const k_settings_titles[DL_SETTINGS_TITLES] = {
     "系统状态", "Wi-Fi", "自动锁屏", "自动睡眠", "时间设置", "睡眠方式", "拿起唤醒", "自动关机",
-    "Wi-Fi 自动连接", "自动对时", "声音", "电脑连接", "开机音乐", "关机音乐",
+    "Wi-Fi 自动连接", "自动对时", "声音", "电脑连接", "开机音乐", "关机音乐", "换页画质", "清除残影",
 };
 
 const char* dl_settings_title(int item) {
@@ -242,7 +256,7 @@ const char* dl_settings_title(int item) {
 
 bool dl_settings_is_option(int item) {
     return item == DlSetSleepAfter || (item >= DlSetSleep && item <= DlSetNtpAuto) || item == DlSetBootTune ||
-           item == DlSetOffTune;
+           item == DlSetOffTune || item == DlSetPageStyle || item == DlSetClearEvery;
 }
 
 const char* dl_option_hint(int item, bool light_tier) {
@@ -255,6 +269,8 @@ const char* dl_option_hint(int item, bool light_tier) {
     case DlSetNtpAuto: return "连上网络后自动对时，之后每 6 小时一次";
     case DlSetBootTune:
     case DlSetOffTune: return "点一下选项即可试听";
+    case DlSetPageStyle: return "换页时用哪种刷新，桌面和应用都按这里来";
+    case DlSetClearEvery: return "整屏闪一下黑白，把累积的残影清掉";
     default: return "";
     }
 }
@@ -295,11 +311,37 @@ const char* dl_option_label(int item, uint32_t value) {
         static const char* const k_tunes[] = { "无", "原创", "欢乐颂", "致爱丽丝", "大华尔兹" };
         return value < sizeof k_tunes / sizeof k_tunes[0] ? k_tunes[value] : NULL;
     }
+    case DlSetPageStyle:
+        if (value == 0u) return "16 级灰度";
+        if (value == 1u) return "8 级灰度";
+        if (value == 2u) return "黑白";
+        return NULL;
+    case DlSetClearEvery:
+        switch (value) {
+        case 0u: return "从不";
+        case 7u: return "每 7 次换页";
+        case 14u: return "每 14 次换页";
+        case 30u: return "每 30 次换页";
+        default: return NULL;
+        }
     default: return NULL;
     }
 }
 
 const char* dl_option_desc(int item, uint32_t value) {
+    if (item == DlSetPageStyle) {
+        if (value == 0u) return "画质最好，换页最慢（默认）";
+        if (value == 1u) return "灰阶少一半，换页更快";
+        if (value == 2u) return "只有黑白，换页最快，残影最多";
+        return NULL;
+    }
+    if (item == DlSetClearEvery) {
+        if (value == 7u) return "残影最少，闪屏最多";
+        if (value == 14u) return "默认";
+        if (value == 30u) return "闪屏更少，残影会多一些";
+        if (value == 0u) return "不再自动闪屏，残影越积越多";
+        return NULL;
+    }
     if (item != DlSetSleep) return NULL;
     if (value == 0u) return "耗电少，按电源键立即回到原来的界面";
     if (value == 1u) return "更省电，短按电源键重新开机";

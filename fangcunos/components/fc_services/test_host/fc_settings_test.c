@@ -35,6 +35,11 @@ FC_TEST(defaults_match_the_spec) {
     FC_EXPECT(strcmp(fc_setting_def(FcSettingLink)->nvs_key, "link") == 0);
     FC_EXPECT(fc_setting_def(FcSettingSleepAfterSec)->def == 300u);  // M4: sleep 5 min after the lock
     FC_EXPECT(strcmp(fc_setting_def(FcSettingSleepAfterSec)->nvs_key, "sleep_after") == 0);
+    // 0.6.5 display: defaults keep the old behaviour (16 grays, GC16 every 14).
+    FC_EXPECT(fc_setting_def(FcSettingPageStyle)->def == 0u);
+    FC_EXPECT(fc_setting_def(FcSettingClearEvery)->def == 14u);
+    FC_EXPECT(fc_setting_value_ok(FcSettingPageStyle, 2u) && !fc_setting_value_ok(FcSettingPageStyle, 3u));
+    FC_EXPECT(fc_setting_value_ok(FcSettingClearEvery, 0u) && !fc_setting_value_ok(FcSettingClearEvery, 1u));
     for (uint32_t v = 0; v < FcTuneCount; v++) FC_EXPECT(fc_setting_value_ok(FcSettingBootTune, v));
     FC_EXPECT(!fc_setting_value_ok(FcSettingBootTune, FcTuneCount));
 }

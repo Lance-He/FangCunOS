@@ -1,5 +1,5 @@
 /*
- * Settings menu (one page of 5 groups; 网络与连接 / 时间 / 锁屏与睡眠 open a group page
+ * Settings menu (one page of 6 entries; 网络与连接 / 时间 / 锁屏与睡眠 open a group page
  * with the same row style: vector icons, summaries, chevrons), the lock
  * screen timeout page, the radio-list pages (M4 自动睡眠; M3 睡眠方式, 拿起唤醒, 自动关机,
  * Wi-Fi 自动连接, 自动对时, 开机音乐, 关机音乐) and the M3.4 sound page, all backed
@@ -103,6 +103,23 @@ static void draw_mini_computer(FcCanvas* c, DlRect r) {
     fc_canvas_fill_rect(c, cx - 10, cy + 14, 20, 3, FC_GRAY_BLACK);
 }
 
+static void draw_mini_page(FcCanvas* c, DlRect r) {
+    // A sheet with a gray ramp: page quality.
+    const int x = r.x + 14, y = r.y + 10;
+    fc_canvas_rect(c, x, y, 28, 36, 3, FC_GRAY_BLACK);
+    for (int i = 0; i < 4; i++) fc_canvas_fill_rect(c, x + 6, y + 7 + i * 6, 16, 4, (uint8_t)(i * 4));
+}
+
+static void draw_mini_clear(FcCanvas* c, DlRect r) {
+    // A half black, half white square with a sparkle: clearing the ghosting.
+    const int x = r.x + 12, y = r.y + 14;
+    fc_canvas_rect(c, x, y, 26, 26, 3, FC_GRAY_BLACK);
+    fc_canvas_fill_rect(c, x, y, 13, 26, FC_GRAY_BLACK);
+    const int sx = r.x + r.w - 14, sy = r.y + 14;
+    fc_canvas_line(c, sx - 6, sy, sx + 6, sy, 2, FC_GRAY_BLACK);
+    fc_canvas_line(c, sx, sy - 6, sx, sy + 6, 2, FC_GRAY_BLACK);
+}
+
 static void draw_settings_icon(FcCanvas* c, int item, DlRect r) {
     fc_canvas_round_rect(c, r.x, r.y, r.w, r.h, 14, 2, 9);
     switch (item) {
@@ -130,6 +147,8 @@ static void draw_settings_icon(FcCanvas* c, int item, DlRect r) {
         break;
     case DlSetSound: draw_mini_speaker(c, r); break;
     case DlSetLink: draw_mini_computer(c, r); break;
+    case DlSetPageStyle: draw_mini_page(c, r); break;
+    case DlSetClearEvery: draw_mini_clear(c, r); break;
     default: break;
     }
 }
@@ -146,6 +165,8 @@ static FcSettingId option_setting(int item) {
     case DlSetNtpAuto: return FcSettingTimeAutoSync;
     case DlSetBootTune: return FcSettingBootTune;
     case DlSetOffTune: return FcSettingShutdownTune;
+    case DlSetPageStyle: return FcSettingPageStyle;
+    case DlSetClearEvery: return FcSettingClearEvery;
     default: return FcSettingCount;
     }
 }
@@ -176,7 +197,7 @@ int desktop_option_rows(const Desktop* d) {
     return option_values(d->opt_item, values);
 }
 
-/* ---- Settings menu: top menu (5 rows) and group pages ---- */
+/* ---- Settings menu: top menu (6 rows) and group pages ---- */
 
 static void settings_summary(Desktop* d, int item, char* sub, size_t size) {
     switch (item) {
@@ -264,6 +285,9 @@ static void top_summary(Desktop* d, int top, char* sub, size_t size) {
         dl_lock_group_summary(sub, size, fc_lock_timeout_get(), fc_setting_get(FcSettingSleepAfterSec));
         break;
     case DlTopSound: settings_summary(d, DlSetSound, sub, size); break;
+    case DlTopDisplay:
+        dl_display_group_summary(sub, size, fc_setting_get(FcSettingPageStyle), fc_setting_get(FcSettingClearEvery));
+        break;
     default: sub[0] = '\0'; break;
     }
 }
@@ -336,9 +360,9 @@ void desktop_settings_draw(Desktop* d, FcCanvas* c) {
         const char* title;
         char sub[64];
         row_texts(d, i, &title, sub, sizeof sub);
-        desktop_text_box(c, (DlRect){ DL_SET_TEXT_X, row.y + 32, text_w, DL_ROW_NAME_SIZE }, DL_ROW_NAME_SIZE,
+        desktop_text_box(c, (DlRect){ DL_SET_TEXT_X, row.y + DL_SET_NAME_DY, text_w, DL_ROW_NAME_SIZE }, DL_ROW_NAME_SIZE,
                          FcFontBold, unavailable ? DL_ROW_SUB_GRAY : FC_GRAY_BLACK, FcAlignLeft, title);
-        desktop_text_box(c, (DlRect){ DL_SET_TEXT_X, row.y + 84, text_w, DL_ROW_SUB_SIZE }, DL_ROW_SUB_SIZE,
+        desktop_text_box(c, (DlRect){ DL_SET_TEXT_X, row.y + DL_SET_SUB_DY, text_w, DL_ROW_SUB_SIZE }, DL_ROW_SUB_SIZE,
                          FcFontRegular, DL_ROW_SUB_GRAY, FcAlignLeft, sub);
         if (!unavailable) frame_chevron(c, DL_RIGHT - 16, row.y + (row.h - 22) / 2, 5);
         if (i + 1 < rows) {
@@ -529,7 +553,7 @@ void desktop_sound_draw(Desktop* d, FcCanvas* c) {
     for (int i = 0; i < DL_SOUND_ROWS; i++) {
         const DlRect row = dl_settings_row(i);
         const int text_w = DL_RIGHT - DL_SWITCH_W - 24 - DL_MARGIN;
-        desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + 32, text_w, DL_ROW_NAME_SIZE }, DL_ROW_NAME_SIZE, FcFontBold,
+        desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + DL_SET_NAME_DY, text_w, DL_ROW_NAME_SIZE }, DL_ROW_NAME_SIZE, FcFontBold,
                          FC_GRAY_BLACK, FcAlignLeft, k_titles[i]);
         const char* sub = "";
         char value[32];
@@ -543,7 +567,7 @@ void desktop_sound_draw(Desktop* d, FcCanvas* c) {
             snprintf(value, sizeof value, "%s", label != NULL ? label : "无");
             sub = value;
         }
-        desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + 84, text_w, DL_ROW_SUB_SIZE }, DL_ROW_SUB_SIZE,
+        desktop_text_box(c, (DlRect){ DL_MARGIN, row.y + DL_SET_SUB_DY, text_w, DL_ROW_SUB_SIZE }, DL_ROW_SUB_SIZE,
                          FcFontRegular, DL_ROW_SUB_GRAY, FcAlignLeft, sub);
         if (i == DlSoundMain || i == DlSoundKey) {
             desktop_draw_switch(c, row, fc_setting_get(sound_switch_setting(i)) != 0u);

@@ -253,12 +253,14 @@ DlRect dl_sys_info_row(int i);
 /* Settings menu (2026-12-20, docs/03_design/设置菜单整理.md): one page of 5 entries;
  * three of them open a group page (a second-level menu, same rows) whose rows open
  * the settings pages. Also the lock timeout options. */
-#define DL_SETTINGS_ROWS 5              ///< rows on the settings menu and on a group page
+#define DL_SETTINGS_ROWS 6              ///< rows on the settings menu and on a group page (0.6.5: 6, was 5)
 #define DL_SET_ROW_Y0 212
-#define DL_SET_ROW_H 148
+#define DL_SET_ROW_H 128                ///< 0.6.5: 148 -> 128 so the 显示 entry fits
+#define DL_SET_NAME_DY 22               ///< title line, from the row top
+#define DL_SET_SUB_DY 72                ///< summary line
 #define DL_SET_ICON 56
 #define DL_SET_TEXT_X 116
-#define DL_SET_VERSION_Y 980            ///< "FangCunOS <version> · Read Pico", settings menu only
+#define DL_SET_VERSION_Y 994            ///< "FangCunOS <version> · Read Pico", settings menu only
 /// Settings items (what a row opens). Their place in the menu is dl_settings_group_item().
 enum {
     DlSetSys = 0,
@@ -276,8 +278,11 @@ enum {
     // Radio pages opened from the sound page, not menu items:
     DlSetBootTune = 12,  ///< 开机音乐
     DlSetOffTune = 13,   ///< 关机音乐
+    // 0.6.5 显示 group (radio pages):
+    DlSetPageStyle = 14, ///< 换页画质 (FcSettingPageStyle)
+    DlSetClearEvery = 15,///< 清除残影 (FcSettingClearEvery)
 };
-#define DL_SETTINGS_TITLES 14
+#define DL_SETTINGS_TITLES 16
 DlRect dl_settings_row(int slot);
 DlRect dl_settings_row_icon(int slot);
 /// Settings menu entries, one per row in this order.
@@ -287,8 +292,9 @@ enum {
     DlTopTime = 2,      ///< 时间 -> group: 时间设置, 自动对时
     DlTopLock = 3,      ///< 锁屏与睡眠 -> group: 自动锁屏, 自动睡眠, 睡眠方式, 拿起唤醒, 自动关机
     DlTopSound = 4,     ///< 声音 -> sound page
+    DlTopDisplay = 5,   ///< 0.6.5 显示 -> group: 换页画质, 清除残影
 };
-#define DL_SETTINGS_TOP 5
+#define DL_SETTINGS_TOP 6
 /// Title of a settings menu entry ("" out of range).
 const char* dl_settings_top_title(int top);
 /// True for the entries that open a group page.
@@ -300,12 +306,14 @@ int dl_settings_group_item(int top, int slot);
 /// Where an item sits: its entry (DlTop*) and *slot (row in the group, 0 for Sys /
 /// Sound). -1 for an item that is not in the menu (tunes).
 int dl_settings_item_top(int item, int* slot);
+/// "16 级灰度 · 每 14 次换页清残影" for the 显示 row (0.6.5).
+void dl_display_group_summary(char* out, size_t size, uint32_t page_style, uint32_t clear_every);
 /// "1 分钟锁屏 · 5 分钟睡眠" for the 锁屏与睡眠 row.
 void dl_lock_group_summary(char* out, size_t size, uint32_t lock_sec, uint32_t sleep_after_sec);
 /// Menu title of an item ("" out of range).
 const char* dl_settings_title(int item);
 /// True for the items that open a radio-list page (DlSetSleepAfter,
-/// DlSetSleep..DlSetNtpAuto, DlSetBootTune, DlSetOffTune).
+/// DlSetSleep..DlSetNtpAuto, DlSetBootTune, DlSetOffTune, DlSetPageStyle, DlSetClearEvery).
 bool dl_settings_is_option(int item);
 
 /* M3 radio-list pages: same geometry as the lock options (dl_lock_row). */
@@ -318,7 +326,7 @@ bool dl_settings_is_option(int item);
 const char* dl_option_hint(int item, bool light_tier);
 /// Name of a value ("浅睡", "开", "2 小时"); NULL for an unknown value.
 const char* dl_option_label(int item, uint32_t value);
-/// Description line under the name (睡眠方式 only); NULL when none.
+/// Description line under the name (睡眠方式, 换页画质, 清除残影); NULL when none.
 /// Tunes (DlSetBootTune / DlSetOffTune) use FcTune values: 0 无, 1 原创, 2 欢乐颂,
 /// 3 致爱丽丝, 4 大华尔兹.
 const char* dl_option_desc(int item, uint32_t value);

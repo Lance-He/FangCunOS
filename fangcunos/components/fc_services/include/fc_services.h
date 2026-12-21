@@ -339,6 +339,8 @@ typedef enum {
     FcSettingShutdownTune,        ///< M3.4: FcTune played before power-off; default FcTuneOriginal
     FcSettingLink,                ///< M4: 1: FCLink server on while Wi-Fi is connected; default 0
     FcSettingSleepAfterSec,       ///< M4 (2026-12-20): locked this long -> sleep (FcSettingSleepTier; Wi-Fi off): 0 = at once, 60, 300 (default), 600, 1800. Locking alone keeps Wi-Fi
+    FcSettingPageStyle,           ///< 0.6.5 display: page refreshes 0 = 16 grays (default), 1 = 8 grays (faster), 2 = black/white (fastest)
+    FcSettingClearEvery,          ///< 0.6.5 display: full GC16 clear after this many soft refreshes: 7, 14 (default), 30, 0 = never
     FcSettingCount
 } FcSettingId;
 

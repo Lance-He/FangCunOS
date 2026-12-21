@@ -1510,7 +1510,7 @@ static bool one_page_update(void) {
            !fake.updates[fake.update_count - 1].has_area;
 }
 
-// 2026-12-20 (设置菜单整理): the top menu is one page of exactly 5 rows.
+// 2026-12-20 (设置菜单整理): the top menu is one page; 0.6.5: 6 rows (显示 added).
 FC_TEST(settings_menu_is_one_page_of_five) {
     Desktop* d = begin(3);
     fake_clear_log();
@@ -1518,7 +1518,7 @@ FC_TEST(settings_menu_is_one_page_of_five) {
     FC_EXPECT_EQ_INT(d->view, DlViewSettings);
     FC_EXPECT_EQ_INT(d->set_group, -1);
     const DlHitState st = desktop_hit_state(d);
-    FC_EXPECT_EQ_INT(st.rows_on_page, 5);
+    FC_EXPECT_EQ_INT(st.rows_on_page, 6);
     FC_EXPECT(!st.has_prev);
     FC_EXPECT(!st.has_next);
     for (int top = 0; top < DL_SETTINGS_TOP; top++) FC_EXPECT(fake_drew(dl_settings_top_title(top)));
@@ -1527,6 +1527,7 @@ FC_TEST(settings_menu_is_one_page_of_five) {
     FC_EXPECT(fake_drew("2026-12-15  14:05 · 自动对时：开"));
     FC_EXPECT(fake_drew("5 分钟锁屏 · 5 分钟睡眠"));
     FC_EXPECT(fake_drew("开 · 按键音关"));
+    FC_EXPECT(fake_drew("16 级灰度 · 每 14 次换页清残影"));
     FC_EXPECT(fake_drew("FangCunOS 0.2 · Read Pico"));
     FC_EXPECT(!fake_drew("1 / 1"));                         // one page: no footer
     FC_EXPECT(!fake_drew("下一页"));
@@ -1572,6 +1573,7 @@ FC_TEST(settings_group_pages_list_their_rows) {
         { DlTopNet, 3, { "Wi-Fi", "Wi-Fi 自动连接", "电脑连接" } },
         { DlTopTime, 2, { "时间设置", "自动对时" } },
         { DlTopLock, 5, { "自动锁屏", "自动睡眠", "睡眠方式", "拿起唤醒", "自动关机" } },
+        { DlTopDisplay, 2, { "换页画质", "清除残影" } },
     };
     for (size_t g = 0; g < sizeof k_groups / sizeof k_groups[0]; g++) {
         Desktop* d = begin(3);

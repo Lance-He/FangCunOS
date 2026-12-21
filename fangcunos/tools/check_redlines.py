@@ -1009,8 +1009,10 @@ FC_HAL_M1_DECLS = [
 # 0.6.3: breadcrumbs kept in RTC memory across abnormal resets (fc_hal_diag.h; no flash write).
 # 0.6.4: official display_set_bulk_io(): 127-line scan prefill during PC connection (no waveform
 #        or pixel-clock change).
+# 0.6.5: display settings choose among official vendor tables / modes for page refreshes and the
+#        official GC16 interval (APP_GC16_EVERY); no table, phase or frame timing is changed.
 FC_HAL_M2_ADDED = {"fc_hal_display_blit", "fc_hal_power_sleep_timed", "fc_hal_crumb", "fc_hal_crumbs_previous",
-                   "fc_hal_display_set_bulk_io"}
+                   "fc_hal_display_set_bulk_io", "fc_hal_display_set_page_style", "fc_hal_display_set_gc16_every"}
 
 _PROTO_RE = re.compile(r"(?:^|[;}\n])\s*((?:[A-Za-z_]\w*[\s*]+)+?(fc_hal_\w+)\s*\(([^;{}]*)\))\s*;")
 

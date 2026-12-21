@@ -18,6 +18,10 @@ void fc_hal_refresh_reset(FcHalRefreshCounter* counter) {
 // is promoted (same area and framebuffer, only the mode changes, so content is not
 // lost; full-pixel so unchanged pixels also run the LUT and the gray floor clears).
 bool fc_hal_refresh_note(FcHalRefreshCounter* counter, FcHalUpdateKind kind) {
+    return fc_hal_refresh_note_every(counter, kind, FC_HAL_REFRESH_GC16_EVERY);
+}
+
+bool fc_hal_refresh_note_every(FcHalRefreshCounter* counter, FcHalUpdateKind kind, int every) {
     if (counter == NULL) return false;
     switch (kind) {
         case FcHalUpdateFollow:
@@ -27,7 +31,7 @@ bool fc_hal_refresh_note(FcHalRefreshCounter* counter, FcHalUpdateKind kind) {
             return false;
         case FcHalUpdateSoft:
         default:
-            if (FC_HAL_REFRESH_GC16_EVERY > 0 && ++counter->soft_count >= FC_HAL_REFRESH_GC16_EVERY) {
+            if (every > 0 && ++counter->soft_count >= every) {
                 counter->soft_count = 0;
                 return true;
             }

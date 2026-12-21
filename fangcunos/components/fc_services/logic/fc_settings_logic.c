@@ -12,6 +12,8 @@ static const uint32_t k_auto_off_min[] = { 0u, 30u, 60u, 120u, 240u };
 static const uint32_t k_tune[] = { FcTuneOriginal, FcTuneOdeToJoy, FcTuneFurElise, FcTuneGrandeValse, FcTuneNone };
 static const uint32_t k_off_on[] = { 0u, 1u };
 static const uint32_t k_sleep_after_sec[] = { 0u, 60u, 300u, 600u, 1800u };
+static const uint32_t k_page_style[] = { 0u, 1u, 2u };
+static const uint32_t k_clear_every[] = { 7u, 14u, 30u, 0u };
 
 #define DEF(key, def, list) { key, def, list, (int)(sizeof(list) / sizeof(list[0])) }
 
@@ -29,6 +31,9 @@ static const FcSettingDef k_defs[FcSettingCount] = {
     [FcSettingLink] = DEF("link", 0u, k_off_on),  // M4: FCLink, off until the user turns it on
     // M4 (2026-12-20): a lock keeps Wi-Fi; this long after it the device sleeps.
     [FcSettingSleepAfterSec] = DEF("sleep_after", 300u, k_sleep_after_sec),
+    // 0.6.5 display: official page tables / modes and the official GC16 interval (APP_GC16_EVERY).
+    [FcSettingPageStyle] = DEF("page_style", 0u, k_page_style),
+    [FcSettingClearEvery] = DEF("gc16_every", 14u, k_clear_every),
 };
 
 const FcSettingDef* fc_setting_def(FcSettingId id) {

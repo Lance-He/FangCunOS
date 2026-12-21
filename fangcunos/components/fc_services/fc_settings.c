@@ -9,6 +9,7 @@
 
 #include "esp_log.h"
 #include "nvs.h"
+#include "fc_hal_display.h"
 #include "fc_settings_logic.h"
 #include "fc_svc_internal.h"
 
@@ -18,6 +19,15 @@ static const char* TAG = FC_SVC_TAG;
 
 static uint32_t s_values[FcSettingCount];
 static bool s_loaded;
+
+// 0.6.5: settings that the HAL reads directly; applied at boot and on every change.
+static void apply(FcSettingId id, uint32_t value) {
+    switch (id) {
+    case FcSettingPageStyle: fc_hal_display_set_page_style((FcHalPageStyle)value); break;
+    case FcSettingClearEvery: fc_hal_display_set_gc16_every((int)value); break;
+    default: break;
+    }
+}
 
 void fc_settings_init(void) {
     for (int i = 0; i < (int)FcSettingCount; i++) s_values[i] = fc_setting_def((FcSettingId)i)->def;
@@ -33,6 +43,7 @@ void fc_settings_init(void) {
         nvs_close(h);
     }
     __atomic_store_n(&s_loaded, true, __ATOMIC_RELEASE);
+    for (int i = 0; i < (int)FcSettingCount; i++) apply((FcSettingId)i, s_values[i]);
 }
 
 uint32_t fc_setting_get(FcSettingId id) {
@@ -47,6 +58,7 @@ esp_err_t fc_setting_set(FcSettingId id, uint32_t value) {
     const FcSettingDef* d = fc_setting_def(id);
     const uint32_t old = fc_setting_get(id);
     __atomic_store_n(&s_values[id], value, __ATOMIC_RELAXED);
+    apply(id, value);
     nvs_handle_t h;
     esp_err_t err = nvs_open(CFG_NVS_NAMESPACE, NVS_READWRITE, &h);
     if (err == ESP_OK) {
