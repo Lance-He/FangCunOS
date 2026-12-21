@@ -1,6 +1,6 @@
 [package]
 name = "fclink"
-version = "0.4.0"
+version = "0.4.1"
 description = "FCLink：FangCunOS 设备的局域网管理工具"
 edition = "2021"
 rust-version = "1.88"

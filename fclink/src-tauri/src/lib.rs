@@ -214,7 +214,7 @@ async fn reconnect(app: &AppHandle, sess: &Arc<Session>) -> bool {
                 continue;
             }
             if hello.too_new() {
-                emit_link(app, sess, "closed", "设备的协议版本比 FCLink 新，请更新 FCLink");
+                emit_link(app, sess, "closed", "设备的 FCLink 协议版本比这版方寸新，请更新方寸");
                 return false;
             }
             if !hello.paired {
@@ -391,7 +391,7 @@ async fn hello_of(st: &AppState, device_id: &str) -> Res<(Hello, String, u16)> {
         return Err(LinkError::local("这个地址上现在是另一台设备，请重新扫描"));
     }
     if hello.too_new() {
-        return Err(LinkError::local(format!("设备的协议版本是 {}，比 FCLink 支持的新，请更新 FCLink", hello.proto)));
+        return Err(LinkError::local(format!("设备的协议版本是 {}，比这版方寸支持的新，请更新方寸", hello.proto)));
     }
     Ok((hello, h, p))
 }
@@ -828,5 +828,5 @@ pub fn run() {
             window_shape::set_window_shape
         ])
         .run(tauri::generate_context!())
-        .expect("FCLink 启动失败");
+        .expect("方寸启动失败");
 }

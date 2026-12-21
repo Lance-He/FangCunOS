@@ -75,7 +75,7 @@ export function DeviceList(p: Props) {
               )}
               {d.too_new && (
                 <span className="tag tag-hatch">
-                  <span>请更新 FCLink</span>
+                  <span>请更新方寸</span>
                 </span>
               )}
               {d.manual && <span className="tag tag-weak">手动添加</span>}

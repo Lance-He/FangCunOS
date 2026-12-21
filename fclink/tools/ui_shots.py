@@ -248,7 +248,7 @@ def find_window(pid):
         if p.value == pid and user32.IsWindowVisible(hwnd):
             buf = ctypes.create_unicode_buffer(256)
             user32.GetWindowTextW(hwnd, buf, 256)
-            if buf.value == "FCLink":
+            if buf.value == "方寸":
                 found.append(hwnd)
         return True
 

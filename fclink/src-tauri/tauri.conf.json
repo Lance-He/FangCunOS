@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "FCLink",
-  "version": "0.4.0",
+  "productName": "方寸",
+  "mainBinaryName": "fclink",
+  "version": "0.4.1",
   "identifier": "com.fangcun.fclink",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -13,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "FCLink",
+        "title": "方寸",
         "width": 906,
         "height": 688,
         "decorations": false,
@@ -39,7 +40,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "shortDescription": "FangCunOS 设备管理",
+    "shortDescription": "方寸：FangCunOS 设备管理",
     "longDescription": "在局域网里发现 FangCunOS 设备，镜像画面、远程操作、安装应用、查看日志、升级固件。"
   }
 }

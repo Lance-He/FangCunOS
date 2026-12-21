@@ -60,7 +60,7 @@ export function SettingsPage({ scale }: { scale: UiScale }) {
           <h3 className="grow">空闲自动断开</h3>
         </div>
         <p className="muted">
-          连着设备时，在 FCLink 窗口里这么久没有鼠标、键盘操作，就断开连接，设备随后恢复自动锁屏和睡眠。升级固件、安装或卸载 APP 时不计时。配对会保留，再点“连接”就行。
+          连着设备时，在方寸窗口里这么久没有鼠标、键盘操作，就断开连接，设备随后恢复自动锁屏和睡眠。升级固件、安装或卸载 APP 时不计时。配对会保留，再点“连接”就行。
         </p>
         <div className="seg">
           {IDLE_CHOICES.map((v) => (

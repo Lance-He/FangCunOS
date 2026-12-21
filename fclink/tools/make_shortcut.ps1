@@ -5,11 +5,12 @@ $root = Split-Path -Parent $PSScriptRoot
 $exe  = Join-Path $root 'src-tauri\target\release\fclink.exe'
 $ico  = Join-Path $root 'src-tauri\icons\icon.ico'
 if (-not (Test-Path $exe)) { Write-Output "SHORTCUT: $exe not found; run 'npm run tauri:build:gnu' first"; exit 1 }
-$lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'FCLink.lnk'
+$name = [string][char]0x65B9 + [char]0x5BF8   # "方寸" (written as code points: PowerShell 5.1 reads BOM-less scripts as ANSI)
+$lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
 $s.TargetPath = $exe
 $s.WorkingDirectory = Split-Path -Parent $exe
 $s.IconLocation = "$ico,0"
-$s.Description = 'FCLink'
+$s.Description = $name
 $s.Save()
 Write-Output "SHORTCUT: $lnk -> $exe"

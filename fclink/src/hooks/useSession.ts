@@ -43,7 +43,7 @@ export function useSession() {
     setError(null);
     setNotice(null);
     if (d.too_new) {
-      setError("这台设备的协议版本比 FCLink 新，请更新 FCLink");
+      setError("这台设备的 FCLink 协议版本比这版方寸新，请更新方寸");
       return;
     }
     if (!d.has_token) {

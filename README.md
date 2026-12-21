@@ -1,9 +1,10 @@
 # FangCunOS（方寸）
 
-给 **小纸 Pico**（Read Pico，ESP32-S3 + 4.7 英寸墨水屏）写的第三方系统，配一个电脑端管理工具 **FCLink**。
+给 **小纸 Pico**（Read Pico，ESP32-S3 + 4.7 英寸墨水屏）写的第三方系统，配一个电脑端管理软件 **方寸**，两者之间用 **FCLink** 协议连接。
 
 - **FangCunOS**（中文名“方寸”）：跑在设备上的系统。有桌面、设置、Wi-Fi、锁屏和睡眠、提示音，能从 TF 卡加载第三方应用，还能通过 Wi-Fi 升级自己。
-- **FCLink**：Windows 上的桌面工具。在局域网里找到设备、配对，然后远程看屏幕、点屏幕、装卸应用、看日志、升级固件。
+- **方寸（电脑端）**：Windows 上的桌面软件。在局域网里找到设备、配对，然后远程看屏幕、点屏幕、装卸应用、看日志、升级固件。
+- **FCLink**：电脑端和设备之间的连接方式和协议（局域网发现 + HTTP 接口），应用 SDK 的一键安装工具也用它。
 - **应用 SDK**：用 C 写应用，编译成 ELF 并打包，一条命令通过 Wi-Fi 装到设备上。
 
 > 底层驱动全部用官方开源驱动，原样拷贝、不做修改。系统层是自己写的。
@@ -18,7 +19,7 @@
 - [当前状态](#当前状态)
 - [硬件](#硬件)
 - [FangCunOS](#fangcunos)
-- [FCLink](#fclink)
+- [电脑端软件“方寸”（FCLink）](#电脑端软件方寸fclink)
 - [应用 SDK](#应用-sdk)
 - [安全须知（必读）](#安全须知必读)
 - [编译](#编译)
@@ -32,7 +33,7 @@
 | 部分 | 版本 | 说明 |
 | :--- | :--- | :--- |
 | FangCunOS | 0.6.3 | 日常使用的功能都有了；还在继续开发 |
-| FCLink | 0.4.0 | 免安装，直接运行 exe；目前只做了 Windows |
+| 电脑端“方寸” | 0.4.1 | 免安装，直接运行 exe；目前只做了 Windows；工程目录是 `fclink/` |
 | 应用接口（App API） | 1.0 | 白名单里 127 个符号（系统接口加常用 C 库函数） |
 
 主机单元测试 7 组共 431 个用例；源码红线扫描 24 项；另有一套连真机跑的应用全流程测试（59 项）。
@@ -65,10 +66,10 @@
 - **桌面**：应用图标、时间、电量、Wi-Fi 和电脑连接状态。
 - **设置**：系统信息（运行、硬件、电源三页）、网络与连接（Wi-Fi，用屏幕键盘输入密码）、时间（联网自动对时）、锁屏与睡眠、声音（总开关、按键音、开关机音乐）。
 - **锁屏和睡眠分开**：锁屏只是锁住屏幕，Wi-Fi 不断；超过设定时间没操作才进入睡眠。
-- **电脑连接模式**：FCLink 连着时，状态栏显示电脑图标，设备不会自动锁屏，也不会睡眠。
+- **电脑连接模式**：电脑端连着时，状态栏显示电脑图标，设备不会自动锁屏，也不会睡眠。
 - **第三方应用**：应用放在 TF 卡的 `FangCun/apps/<应用 ID>/` 下，系统把它的 ELF 加载到 PSRAM 运行；每个应用有自己的数据目录。接口版本不对的应用不让运行；应用连续崩溃会被自动停用。
-- **Wi-Fi 升级**：从 FCLink 推送新固件，设备上要按确认才开始；新固件连续 3 次启动失败就自动回到出厂槽里的版本。
-- **异常诊断**：记录重启原因、看门狗现场和崩溃转储摘要，FCLink 的日志页能看到。
+- **Wi-Fi 升级**：从电脑端推送新固件，设备上要按确认才开始；新固件连续 3 次启动失败就自动回到出厂槽里的版本。
+- **异常诊断**：记录重启原因、看门狗现场和崩溃转储摘要，电脑端的日志页能看到。
 - **界面字体**：基于开源的 ChillDuanSans（寒蝉端黑体）裁出常用汉字，改名为 “FangCunOS UI”。
 
 <table>
@@ -95,7 +96,7 @@
 │  fc_api      给应用的接口，符号表由 api_symbols.csv 生成      │
 ├──────────────────────────────────────────────────────────┤
 │  fc_services 应用加载、设置、网络、电源、声音、OTA、日志…     │
-│  fc_link     联机服务（FCLink 的设备端，HTTP + UDP）          │
+│  fc_link     联机服务（FCLink 协议的设备端，HTTP + UDP）      │
 │  fc_ui       画布、字体、文字排版                              │
 │  fc_core     线程、互斥、消息队列、定时器、日志                 │
 ├──────────────────────────────────────────────────────────┤
@@ -145,13 +146,13 @@
 
 前 4 行和官方分区表一样，后 4 行是在官方表末尾的空闲区追加的，所以官方数据不受影响。
 
-## FCLink
+## 电脑端软件“方寸”（FCLink）
 
-FCLink 是电脑端的管理工具，用 Tauri 2 + React + TypeScript 写的，界面做成像素墨水屏风格的异形窗口：左边是照着实物画的设备，中间是设备屏幕的实时画面（可以直接用鼠标点），右边是功能页。
+电脑端管理软件叫“方寸”（和系统同名，工程目录是 `fclink/`，程序文件是 `fclink.exe`），通过 FCLink 协议和设备连接。它用 Tauri 2 + React + TypeScript 写的，界面做成像素墨水屏风格的异形窗口：左边是照着实物画的设备，它的屏幕里是设备的实时画面（可以直接用鼠标点），右边是功能页。
 
 ### 找到设备并配对
 
-打开 FCLink，它会在局域网里找设备。点“连接”，设备屏幕上会显示 6 位配对码，在电脑上输入就配好了。设备只保存令牌的哈希值，配对一次以后会自动连接。
+打开方寸，它会在局域网里找设备。点“连接”，设备屏幕上会显示 6 位配对码，在电脑上输入就配好了。设备只保存令牌的哈希值，配对一次以后会自动连接。
 
 ![设备列表](images/fclink_devices.png)
 
@@ -163,7 +164,7 @@ FCLink 是电脑端的管理工具，用 Tauri 2 + React + TypeScript 写的，�
 
 ### 应用
 
-列出设备上装的应用，能在设备上启动、停止、重新启用（崩溃被停用后）和卸载，卸载时可以选择连数据一起删。安装时选一个打包好的应用文件夹或 `.zip`（里面要有 `manifest.json`），FCLink 上传后由设备校验再提交。这版固件不能运行的应用会标出来。
+列出设备上装的应用，能在设备上启动、停止、重新启用（崩溃被停用后）和卸载，卸载时可以选择连数据一起删。安装时选一个打包好的应用文件夹或 `.zip`（里面要有 `manifest.json`），电脑端上传后由设备校验再提交。这版固件不能运行的应用会标出来。
 
 ![应用](images/fclink_apps.png)
 
@@ -175,7 +176,7 @@ FCLink 是电脑端的管理工具，用 Tauri 2 + React + TypeScript 写的，�
 
 ### 固件升级
 
-选一个编译好的 `fangcunos.bin`，FCLink 会先检查它是不是合法的固件、版本号是不是比设备上的新，再推送过去。设备屏幕上要按确认才会开始写入，写完自动重启。新固件起不来会自动回退。
+选一个编译好的 `fangcunos.bin`，电脑端会先检查它是不是合法的固件、版本号是不是比设备上的新，再推送过去。设备屏幕上要按确认才会开始写入，写完自动重启。新固件起不来会自动回退。
 
 ![固件](images/fclink_firmware.png)
 
@@ -185,7 +186,7 @@ FCLink 是电脑端的管理工具，用 Tauri 2 + React + TypeScript 写的，�
 
 ![设置](images/fclink_settings.png)
 
-### 通信方式
+### FCLink 协议
 
 | 用途 | 方式 |
 | :--- | :--- |
@@ -196,7 +197,7 @@ FCLink 是电脑端的管理工具，用 Tauri 2 + React + TypeScript 写的，�
 
 设备同时最多接受 4 个连接。
 
-### 运行和编译 FCLink
+### 运行和编译电脑端
 
 需要 Node.js 和 Rust 1.88 以上。
 
@@ -212,7 +213,7 @@ npm run tauri dev
 npm run tauri:build:gnu
 ```
 
-`tools/make_shortcut.ps1` 可以在桌面建一个快捷方式。
+`tools/make_shortcut.ps1` 可以在桌面建一个“方寸”快捷方式。
 
 ## 应用 SDK
 
@@ -247,7 +248,7 @@ powershell -ExecutionPolicy Bypass -File tools\idf.ps1 -C sdk\examples\hello bui
 python sdk\tools\fc_install.py --app sdk\examples\hello
 ```
 
-也可以在 FCLink 的应用页安装，或者把打包好的应用目录拷到 TF 卡的 `FangCun/apps/` 下。
+也可以在电脑端的应用页安装，或者把打包好的应用目录拷到 TF 卡的 `FangCun/apps/` 下。
 
 ## 安全须知（必读）
 
@@ -304,7 +305,7 @@ python tools\gen_api_symbols.py --check
 
 ## 装到设备上
 
-第一次装分三步：迁移分区表 → 用 USB 烧录 → 以后都用 FCLink 走 Wi-Fi 升级。下面的命令都在 `fangcunos/` 下执行，先按上一节编译出 `build\fangcunos.bin`。用 USB-C 连上电脑，设备要醒着、停在桌面上。
+第一次装分三步：迁移分区表 → 用 USB 烧录 → 以后都用电脑端走 Wi-Fi 升级。下面的命令都在 `fangcunos/` 下执行，先按上一节编译出 `build\fangcunos.bin`。用 USB-C 连上电脑，设备要醒着、停在桌面上。
 
 ### 1. 迁移分区表（每台设备只做一次）
 
@@ -330,9 +331,9 @@ powershell -ExecutionPolicy Bypass -File tools\flash_app.ps1 -Write
 
 只写 0x10000 的 factory 分区，写之前核对分区表、备份旧内容、检查版本号必须比上一次烧录的大，并清空 otadata 让设备从 factory 启动。
 
-### 3. 以后用 FCLink 升级
+### 3. 以后用电脑端升级
 
-在 FCLink 的“固件”页选新的 `fangcunos.bin`，设备上确认即可。
+在电脑端的“固件”页选新的 `fangcunos.bin`，设备上确认即可。
 
 ### TF 卡
 
@@ -358,7 +359,7 @@ powershell -ExecutionPolicy Bypass -File tools\flash_app.ps1 -Write -Restore bac
 
 - 每次改动都要升版本号：大功能把第二段加 1、第三段归零；小功能、调整、修问题把第三段加 1。
 - 每次烧录（USB 或 Wi-Fi）的版本号必须比上一次大，`tools/version_guard.py` 会检查，不通过就不烧。
-- FangCunOS 的版本在 `fangcunos/CMakeLists.txt` 的 `PROJECT_VER`；FCLink 的版本在 `fclink/package.json`、`fclink/src-tauri/Cargo.toml`、`fclink/src-tauri/tauri.conf.json` 三处，要一起改。
+- FangCunOS 的版本在 `fangcunos/CMakeLists.txt` 的 `PROJECT_VER`；电脑端的版本在 `fclink/package.json`、`fclink/src-tauri/Cargo.toml`、`fclink/src-tauri/tauri.conf.json` 三处，要一起改。
 
 ## 工程目录
 
@@ -389,7 +390,7 @@ powershell -ExecutionPolicy Bypass -File tools\flash_app.ps1 -Write -Restore bac
 - **官方驱动**：`fangcunos/components/vendor/` 拷贝自 [MindReset/read_pico_firmware](https://github.com/MindReset/read_pico_firmware)，Apache-2.0。其中的 epdiy 墨水屏驱动是 LGPL-3.0-or-later。各组件的许可文件原样保留在目录里。
 - **硬件资料**：参考了 [MindReset/dot_open_platform](https://github.com/MindReset/dot_open_platform)。
 - **界面字体**：ChillDuanSans（寒蝉端黑体）1.300，SIL OFL 1.1。按 OFL 要求改名为 “FangCunOS UI”，许可原文在 `fangcunos/assets/fonts/OFL.txt`。
-- **FCLink 像素字体**：Fusion Pixel、Ark Pixel、Cubic 11、Galmuri，都是 SIL OFL 1.1，许可原文在 `fclink/public/licenses/fonts/`。
+- **电脑端像素字体**：Fusion Pixel、Ark Pixel、Cubic 11、Galmuri，都是 SIL OFL 1.1，许可原文在 `fclink/public/licenses/fonts/`。
 - **框架**：[ESP-IDF](https://github.com/espressif/esp-idf)、[Tauri](https://tauri.app/)、[React](https://react.dev/)。
 
 本项目自己的代码（`fangcunos/` 里 `vendor/` 以外的部分、`fclink/`、`tools/`）以 [Apache License 2.0](LICENSE) 发布，Copyright 2026 Lance-He。第三方部分仍按上面各自的许可证。

@@ -7,14 +7,14 @@ export function IdleScreen() {
     <PicoScreen>
       <div className="idle-screen">
         <div className="idle-top">
-          <span>FCLink</span>
+          <span>方寸</span>
           <span className="mono">待机</span>
         </div>
         <div className="idle-mid">
           <span className="idle-logo">
             <Icon name="logo" size={96} />
           </span>
-          <span className="big-3">FCLink</span>
+          <span className="big-3">方寸</span>
           <span className="idle-hint">
             选择右侧的设备
             <Icon name="arrow" size={32} />
