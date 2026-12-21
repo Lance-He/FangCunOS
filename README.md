@@ -392,6 +392,6 @@ powershell -ExecutionPolicy Bypass -File tools\flash_app.ps1 -Write -Restore bac
 - **FCLink 像素字体**：Fusion Pixel、Ark Pixel、Cubic 11、Galmuri，都是 SIL OFL 1.1，许可原文在 `fclink/public/licenses/fonts/`。
 - **框架**：[ESP-IDF](https://github.com/espressif/esp-idf)、[Tauri](https://tauri.app/)、[React](https://react.dev/)。
 
-本项目自己的代码的许可证待定。
+本项目自己的代码（`fangcunos/` 里 `vendor/` 以外的部分、`fclink/`、`tools/`）以 [Apache License 2.0](LICENSE) 发布，Copyright 2026 Lance-He。第三方部分仍按上面各自的许可证。
 
 “小纸 Pico”“Read Pico” 是其厂商的产品名称，本项目与厂商没有关联。
